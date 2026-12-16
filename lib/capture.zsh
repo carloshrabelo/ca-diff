@@ -143,6 +143,7 @@ ca_diff_capture() {
     fi
     rm -rf $dest
     cp -R $app/$CA_DIFF_ARCHIVES_DIR $dest
+    ca_diff_mark_created $dest
     (( cache )) && [ $rc -eq 0 ] && echo $key_run > $dest/.ca-diff-key
     rm -rf $app/$CA_DIFF_SCREENSHOTS_DIR
     ca_diff_say $name ok "$(ls $dest/archive/*.snapshot.json(N) | wc -l | tr -d ' ') snapshots captured"

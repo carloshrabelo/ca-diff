@@ -12,6 +12,8 @@
 #                            compare two runs already captured
 #   open [name]              open a comparison (default: the latest) or a run
 #   status                   the stage of each version in the run in progress
+#   prune [days]             remove runs and comparisons older than [days]
+#                            (default: CA_DIFF_MAX_AGE_DAYS)
 #   skill install|uninstall  add or remove the Claude Code skill (~/.claude/skills)
 #   remove-worktrees         remove the <prefix>-old and <prefix>-new worktrees
 #   config                   print the config file and the resolved values
@@ -35,6 +37,8 @@
 #   --no-keep            remove the worktrees at the end       [CA_DIFF_KEEP=0]
 #   --parallel           capture both versions at once         [CA_DIFF_PARALLEL=1]
 #   --no-parallel        capture one version, then the other   [CA_DIFF_PARALLEL=0]
+#   --max-age <days>     at the start, remove runs and         [CA_DIFF_MAX_AGE_DAYS]
+#                        comparisons older than that (0: none)
 #   --open <report|file> at the end, open the report in the     [CA_DIFF_OPEN]
 #                        browser, or its folder in Finder
 #   --no-open            open nothing at the end               [CA_DIFF_OPEN=0]
@@ -55,7 +59,7 @@ usage() { sed -n '2,/^\[ -z/p' $CA_DIFF_SELF | sed '$d; s/^# \{0,1\}//'; }
 
 # The command is the first word that is not an option, so options may come
 # before it (ca-diff --no-open diff a b)
-COMMANDS=(compare capture render diff open status skill remove-worktrees config)
+COMMANDS=(compare capture render diff open status prune skill remove-worktrees config)
 COMMAND=
 
 POSITIONAL=()
@@ -74,6 +78,7 @@ while [ $# -gt 0 ]; do
     --no-keep) export CA_DIFF_KEEP=0; shift ;;
     --parallel) export CA_DIFF_PARALLEL=1; shift ;;
     --no-parallel) export CA_DIFF_PARALLEL=0; shift ;;
+    --max-age) export CA_DIFF_MAX_AGE_DAYS=$2; shift 2 ;;
     --open) export CA_DIFF_OPEN=$2; shift 2 ;;
     --no-open) export CA_DIFF_OPEN=0; shift ;;
     --env-file) export CA_DIFF_ENV_FILE=${2:A}; shift 2 ;;
@@ -95,8 +100,9 @@ source $CA_DIFF_HOME/lib/config.zsh
 source $CA_DIFF_HOME/lib/worktree.zsh
 source $CA_DIFF_HOME/lib/capture.zsh
 source $CA_DIFF_HOME/lib/status.zsh
+source $CA_DIFF_HOME/lib/prune.zsh
 
-if [[ $COMMAND != (config|open|status|skill) ]] && { [ -z "$CA_DIFF_REPO" ] || [ ! -e "$CA_DIFF_REPO/.git" ]; }; then
+if [[ $COMMAND != (config|open|status|prune|skill) ]] && { [ -z "$CA_DIFF_REPO" ] || [ ! -e "$CA_DIFF_REPO/.git" ]; }; then
   ca_diff_say "" fail "No repo to test: ca-diff config set REPO <path>, or pass --repo <path>."
   exit 1
 fi
@@ -122,7 +128,8 @@ open_result() {
 }
 
 # One capture at a time per out folder: two would share its worktrees and env
-# backups. Also puts back app env files a killed run left edited.
+# backups. Also puts back app env files a killed run left edited, and removes
+# the runs and comparisons older than CA_DIFF_MAX_AGE_DAYS.
 lock_run() {
   local lock=$CA_DIFF_OUT/.lock pid
   mkdir -p $CA_DIFF_OUT
@@ -133,6 +140,7 @@ lock_run() {
   echo $$ > $lock
   rm -rf $CA_DIFF_OUT/.status
   ca_diff_restore_envs
+  ca_diff_prune || exit 1
 }
 
 # A signal ends ca-diff through exit, so each capture's always block puts its
@@ -232,6 +240,13 @@ case $COMMAND in
 
   status)
     ca_diff_print_status
+    ;;
+
+  prune)
+    days=${POSITIONAL[1]:-$CA_DIFF_MAX_AGE_DAYS}
+    [ "$days" = 0 ] && { ca_diff_say "" skip "CA_DIFF_MAX_AGE_DAYS is 0: nothing is removed. Pass a number of days."; exit 0; }
+    ca_diff_prune $days || exit 1
+    (( REPLY )) || ca_diff_say "" ok "Nothing older than $days days in $CA_DIFF_OUT."
     ;;
 
   skill)

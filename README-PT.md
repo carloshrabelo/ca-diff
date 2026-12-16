@@ -147,6 +147,7 @@ O `.env.sample` descreve todas as chaves.
 | `CA_DIFF_SPEC` | `--spec`, 1º argumento | Spec do E2E: um glob ou caminhos separados por vírgula, a partir da pasta do app | todos os specs |
 | `CA_DIFF_TAG` | `--tag`, 2º argumento | Tag do E2E. Vazia mantém a do próprio app | |
 | `CA_DIFF_OUT` | `--out` | Rodadas, imagens e relatórios | `out/` ao lado do `ca-diff`; instalado via npm, `~/.local/share/ca-diff/out` |
+| `CA_DIFF_MAX_AGE_DAYS` | `--max-age` | No início do `compare` e do `capture`, remove as rodadas e comparações em `CA_DIFF_OUT` criadas há mais desse número de dias, com os logs delas, para as imagens não se acumularem. 0 mantém todas | `7` |
 | `CA_DIFF_KEEP` | `--no-keep` define 0 | 1 mantém os worktrees para a próxima rodada, que só faz um `reset`; 0 remove no fim | `1` |
 | `CA_DIFF_REUSE_OLD` | `--reuse-old` define 1 | 1 reaproveita uma rodada antiga que já está em `CA_DIFF_OUT`, sem capturar de novo. Só com o mesmo spec e a mesma tag | `0` |
 | `CA_DIFF_SKIP_BUILD` | `--skip-build` define 1 | 1 pula o build, quando só os cenários ou os passos mudaram | `0` |
@@ -167,6 +168,7 @@ O `.env.sample` descreve todas as chaves.
 | `CA_DIFF_VIEWPORT` | Tamanho do screenshot | `1920x1080` |
 | `CA_DIFF_JPEG_QUALITY` | Qualidade do JPEG, de 1 a 100 | `90` |
 | `CA_DIFF_SETTLE_MS` | Espera depois de o snapshot carregar, antes do screenshot | `1000` |
+| `CA_DIFF_REPORT_CSS` | Uma folha de estilo para o `report.html`, aplicada depois da dele: um arquivo (embutido, para o relatório continuar um arquivo só) ou uma URL (linkada). As cores, a fonte e os tamanhos do relatório são variáveis CSS (`--bg`, `--surface`, `--surface-muted`, `--selected`, `--border`, `--fg`, `--fg-muted`, `--heading`, `--brand`, `--brand-ink`, `--focus`, `--changed`, `--new`, `--radius`, `--gap`, `--font`, `--font-display`), em `lib/report/report.css` | |
 | `CA_DIFF_COLORS` | Cor ANSI por papel, `old=36:new=33:skip=90`. Papéis: `old`, `new`, `ok`, `warn`, `fail`, `skip`, `step`, `tag` | |
 
 ## Uso
@@ -217,7 +219,7 @@ Report: file:///caminho/do/ca-diff/out/old-main-vs-new-local/report.html
 Folder: file:///caminho/do/ca-diff/out/old-main-vs-new-local/
 ```
 
-O relatório abre no navegador no fim (`CA_DIFF_OPEN`; `--no-open` para não abrir). Para cada snapshot que mudou, ele mostra A, B e um mapa com os pixels mudados em vermelho sobre A em cinza.
+O relatório abre no navegador no fim (`CA_DIFF_OPEN`; `--no-open` para não abrir). Para cada snapshot que mudou, ele mostra o lado velho como **Baseline** (A) e o novo como **Latest** (B), cada um num chip com a ref ao lado. Enquanto um card rola, o título dele fica preso sob o cabeçalho do relatório. Os controles no topo, da esquerda para a direita (Focus e Party saem deslizando do Diff quando ele liga): **Focus** (com o diff à mostra) deixa B cinza e escuro sob os pixels mudados e, sobre as imagens, transforma o ponteiro numa lupa (perto do divisor do swipe ele continua ponteiro, para arrastar); **Party** (com o diff à mostra) leva os pixels mudados à cor oposta e de volta, esmaecendo um pouco (uma cor parada com movimento reduzido); **Diff** marca os pixels mudados sobre B em duas cópias, uma branca e brilhante embaixo e outra verde por cima; e **Side by side** / **Swipe** mostra A e B um ao lado do outro ou numa imagem só cortada por um divisor, A antes dele e B depois. O botão de ícone dentro do **Swipe** gira o divisor: de cima a baixo (A à esquerda, B à direita) ou atravessado (A em cima, B embaixo); clicado com outra visão à mostra, ele só ativa o swipe. Arraste o divisor (ou clique onde ele deve ficar); com ele em foco, as setas o movem 2%, 10% com Shift, e Home e End o levam às pontas. O navegador lembra o Diff, a visão e a direção do divisor para o próximo relatório. Um snapshot que só uma versão tem aparece sozinho, centralizado, marcado como **added** ou **removed**. O cabeçalho também diz quando o relatório foi gerado. O relatório é um arquivo só e funciona offline: a folha de estilo, as fontes (Nunito e Fredoka, sob a SIL Open Font License, em `lib/report/fonts/`) e os ícones (Phosphor Icons, MIT License, em `lib/report/icons.mjs`) vão dentro dele, e ele segue o tema claro ou escuro do sistema. A pasta de cada snapshot que mudou também tem o `diff.jpg`, só com os pixels mudados, em verde sobre branco, e o `marks.png`, os mesmos pixels num fundo transparente, que o relatório põe sobre B.
 
 ### Outros comandos
 
@@ -228,6 +230,7 @@ O relatório abre no navegador no fim (`CA_DIFF_OPEN`; `--no-open` para não abr
 | `ca-diff diff <A> <B> [filtro]` | Compara duas rodadas já capturadas; o filtro mantém os snapshots cujo nome o contém |
 | `ca-diff open [nome]` | Abre uma comparação (sem nome, a mais recente) como o `CA_DIFF_OPEN` diz, ou a pasta de uma rodada. O relatório e a pasta mostrados no fim também são links `file://`: Cmd-clique neles no Terminal ou no iTerm |
 | `ca-diff status` | A etapa de cada versão na rodada em andamento (ou na última), com o tempo e a porta. Útil de outro terminal |
+| `ca-diff prune [dias]` | Remove as rodadas e comparações com mais de `[dias]` (padrão: `CA_DIFF_MAX_AGE_DAYS`), com os logs delas. O `compare` e o `capture` já fazem isso no início |
 | `ca-diff skill install` / `uninstall` | Adiciona ou remove a skill do Claude Code: veja [Com o Claude Code](#com-o-claude-code) |
 | `ca-diff remove-worktrees` | Remove os worktrees `<prefixo>-old` e `<prefixo>-new` e as branches deles |
 | `ca-diff config …` | Veja [Configuração](#configuração) |
@@ -247,14 +250,15 @@ out/
   new-local/            o mesmo para a outra rodada
   old-main-vs-new-local/
     report.html
-    <snapshot>/a.jpg, b.jpg, diff.jpg
+    <snapshot>/a.jpg, b.jpg, diff.jpg, marks.png
+    <snapshot>/b.jpg    só o b.jpg num snapshot novo, só o a.jpg num removido
   <rodada>-build.log, <rodada>-e2e.log, worktree-<lado>.log
   .lock                 a rodada em andamento (uma por vez)
   .status/              a etapa de cada versão, para o ca-diff status
   .env-backup/          envs do app das capturas em andamento, até elas terminarem
 ```
 
-Uma rodada capturada de uma ref também guarda o `.ca-diff-key`, com o que ela foi capturada, para uma ref sem mudança reaproveitá-la. Instalado via npm, a `out/` fica em `~/.local/share/ca-diff/out`.
+Cada pasta de rodada e de comparação guarda o `.ca-diff-created`, com quando foi criada (`<segundos epoch> <hora UTC>`). O `compare` e o `capture` removem as pastas com mais de `CA_DIFF_MAX_AGE_DAYS` dias (7 por padrão), com os logs delas; uma pasta criada antes desse registro vale pela data de modificação. Uma rodada capturada de uma ref também guarda o `.ca-diff-key`, com o que ela foi capturada, para uma ref sem mudança reaproveitá-la. Instalado via npm, a `out/` fica em `~/.local/share/ca-diff/out`.
 
 ## O que ele muda no repo
 
@@ -286,7 +290,7 @@ Uma diferença pode ser ruído de renderização: um frame de animação, um ske
 2. Compare com `ca-diff diff a b`. O que aparecer ali é ruído.
 3. Uma diferença entre a versão antiga e a nova que não aparece entre `a` e `b` vem da mudança.
 
-Poucos pixels espalhados costumam ser antialiasing. Uma área inteira em vermelho no mapa costuma ser mudança real ou um estado diferente (loading, animação). Um `CA_DIFF_SETTLE_MS` maior dá mais tempo para estados lentos.
+Poucos pixels espalhados costumam ser antialiasing. Uma área inteira em verde no mapa costuma ser mudança real ou um estado diferente (loading, animação). Um `CA_DIFF_SETTLE_MS` maior dá mais tempo para estados lentos.
 
 ## Com o Claude Code
 

@@ -147,6 +147,7 @@ The config file is the one given with `--env-file` (or `CA_DIFF_ENV_FILE`), else
 | `CA_DIFF_SPEC` | `--spec`, 1st argument | E2E spec: a glob or comma-separated paths, from the app's folder | every spec |
 | `CA_DIFF_TAG` | `--tag`, 2nd argument | E2E tag. Empty leaves the app's own | |
 | `CA_DIFF_OUT` | `--out` | Runs, images and reports | `out/` next to `ca-diff`; installed with npm, `~/.local/share/ca-diff/out` |
+| `CA_DIFF_MAX_AGE_DAYS` | `--max-age` | At the start of `compare` and `capture`, removes the runs and comparisons in `CA_DIFF_OUT` made more than this many days ago, with their logs, so images do not pile up. 0 keeps them all | `7` |
 | `CA_DIFF_KEEP` | `--no-keep` sets 0 | 1 keeps the worktrees for the next run, which then only resets them; 0 removes them at the end | `1` |
 | `CA_DIFF_REUSE_OLD` | `--reuse-old` sets 1 | 1 keeps an old run already in `CA_DIFF_OUT` instead of capturing it again. Only with the same spec and tag | `0` |
 | `CA_DIFF_SKIP_BUILD` | `--skip-build` sets 1 | 1 skips the build, when only scenarios or steps changed | `0` |
@@ -167,6 +168,7 @@ The config file is the one given with `--env-file` (or `CA_DIFF_ENV_FILE`), else
 | `CA_DIFF_VIEWPORT` | Screenshot size | `1920x1080` |
 | `CA_DIFF_JPEG_QUALITY` | JPEG quality, 1–100 | `90` |
 | `CA_DIFF_SETTLE_MS` | Wait after a snapshot loads, before the screenshot | `1000` |
+| `CA_DIFF_REPORT_CSS` | A stylesheet for `report.html`, applied after its own: a file (inlined, so the report stays one file) or a URL (linked). The report's colours, font and sizes are CSS variables (`--bg`, `--surface`, `--surface-muted`, `--selected`, `--border`, `--fg`, `--fg-muted`, `--heading`, `--brand`, `--brand-ink`, `--focus`, `--changed`, `--new`, `--radius`, `--gap`, `--font`, `--font-display`), in `lib/report/report.css` | |
 | `CA_DIFF_COLORS` | ANSI colour per role, `old=36:new=33:skip=90`. Roles: `old`, `new`, `ok`, `warn`, `fail`, `skip`, `step`, `tag` | |
 
 ## Use
@@ -217,7 +219,7 @@ Report: file:///path/to/ca-diff/out/old-main-vs-new-local/report.html
 Folder: file:///path/to/ca-diff/out/old-main-vs-new-local/
 ```
 
-The report opens in your browser at the end (`CA_DIFF_OPEN`; `--no-open` to skip it). For each snapshot that changed, it shows A, B and a map with the changed pixels in red over a greyed A.
+The report opens in your browser at the end (`CA_DIFF_OPEN`; `--no-open` to skip it). For each snapshot that changed, it shows the old side as **Baseline** (A) and the new one as **Latest** (B), each a chip with its ref beside it. While a card scrolls, its title stays under the report's header. The controls at the top, from left to right (Focus and Party slide out of Diff while it is on): **Focus** (while the diff shows) greys and darkens B under the changed pixels and turns the pointer, over the images, into a magnifier (near a swipe's divider it stays a pointer, to drag it); **Party** (while the diff shows) swings the changed pixels to the opposite hue and back, fading a little (one still colour with reduced motion); **Diff** marks the changed pixels over B in two copies, one white and glowing underneath and one in green on top; and **Side by side** / **Swipe** shows A and B next to each other or as one image cut by a divider, A before it and B after it. The icon button inside **Swipe** turns the divider: down the image (A left, B right) or across it (A above, B below); pressed while another view shows, it only switches to the swipe. Drag the divider (or click where it should go); with it focused, the arrow keys move it 2%, 10% with Shift, and Home and End take it to the ends. The browser remembers Diff, the view and the divider's direction for the next report. A snapshot only one version has shows alone, centred, marked **added** or **removed**. The header also says when the report was generated. The report is a single file that works offline: its stylesheet, fonts (Nunito and Fredoka, under the SIL Open Font License, in `lib/report/fonts/`) and icons (Phosphor Icons, MIT License, in `lib/report/icons.mjs`) are inside it, and it follows the system's light or dark theme. Each changed snapshot's folder also holds `diff.jpg`, only the changed pixels in green on white, and `marks.png`, the same pixels on a transparent ground, which the report lays over B.
 
 ### Other commands
 
@@ -228,6 +230,7 @@ The report opens in your browser at the end (`CA_DIFF_OPEN`; `--no-open` to skip
 | `ca-diff diff <runA> <runB> [filter]` | Compares two runs already captured; the filter keeps the snapshots whose name contains it |
 | `ca-diff open [name]` | Opens a comparison (with no name, the latest) as `CA_DIFF_OPEN` says, or a run's folder. The report and folder paths printed at the end are also `file://` links: Cmd-click them in Terminal or iTerm |
 | `ca-diff status` | The stage of each version in the run in progress (or the last one), with its time and port. Useful from another terminal |
+| `ca-diff prune [days]` | Removes the runs and comparisons older than `[days]` (default: `CA_DIFF_MAX_AGE_DAYS`), with their logs. `compare` and `capture` already do it at the start |
 | `ca-diff skill install` / `uninstall` | Adds or removes the Claude Code skill: see [With Claude Code](#with-claude-code) |
 | `ca-diff remove-worktrees` | Removes the `<prefix>-old` and `<prefix>-new` worktrees and their branches |
 | `ca-diff config …` | See [Configuration](#configuration) |
@@ -247,14 +250,15 @@ out/
   new-local/            the same for the other run
   old-main-vs-new-local/
     report.html
-    <snapshot>/a.jpg, b.jpg, diff.jpg
+    <snapshot>/a.jpg, b.jpg, diff.jpg, marks.png
+    <snapshot>/b.jpg    only b.jpg for a new snapshot, only a.jpg for a removed one
   <run>-build.log, <run>-e2e.log, worktree-<side>.log
   .lock                 the run in progress (one at a time)
   .status/              each version's stage, for ca-diff status
   .env-backup/          app env files of captures in progress, until they end
 ```
 
-A run captured from a ref also holds `.ca-diff-key`, what it was captured with, so an unchanged ref reuses it. Installed with npm, `out/` is `~/.local/share/ca-diff/out`.
+Each run and comparison folder holds `.ca-diff-created`, when it was made (`<epoch seconds> <UTC time>`). `compare` and `capture` remove the folders older than `CA_DIFF_MAX_AGE_DAYS` (7 by default) with their logs; a folder made before this record goes by its modification time. A run captured from a ref also holds `.ca-diff-key`, what it was captured with, so an unchanged ref reuses it. Installed with npm, `out/` is `~/.local/share/ca-diff/out`.
 
 ## What it changes in the repo
 
@@ -286,7 +290,7 @@ A difference can be rendering noise: an animation frame, a skeleton, or a font t
 2. Compare them with `ca-diff diff a b`. Whatever shows up there is noise.
 3. A difference between the old and the new version that does not show up between `a` and `b` comes from the change.
 
-A few scattered pixels are usually antialiasing. A whole area in red on the map is usually a real change or a different state (loading, animation). A higher `CA_DIFF_SETTLE_MS` gives slow states more time.
+A few scattered pixels are usually antialiasing. A whole area in green on the map is usually a real change or a different state (loading, animation). A higher `CA_DIFF_SETTLE_MS` gives slow states more time.
 
 ## With Claude Code
 

@@ -1,0 +1,427 @@
+/* report.html's look. Cards with a 2px border and a thicker 4px base, rounded
+   corners, Fredoka for titles and Nunito for text. The colours follow the
+   system's light or dark theme; CA_DIFF_REPORT_CSS can change any variable. */
+:root {
+  color-scheme: light dark;
+  /* Light: a blue-grey page, white panels, neutral text and a blue for what
+     you act on */
+  --bg: #eff6fa;
+  --surface: #ffffff;
+  --surface-muted: #e7f2f8;
+  --selected: #d3e6f3;
+  --border: #d4d9e1;
+  --fg: #21262d;
+  --fg-muted: #505d6d;
+  --heading: #003756;
+  --brand: #005e98;
+  --brand-fg: #ffffff;
+  --brand-shadow: #003756;
+  --brand-ink: #005e98;
+  --focus: #93c3e1;
+  --changed: #b9231a;
+  --changed-fg: #ffffff;
+  --accent: #005e98;
+  --new: #276b52;
+  --new-fg: #ffffff;
+  --neutral: #e7eaf0;
+  --neutral-fg: #21262d;
+  --radius: 16px;
+  --gap: 16px;
+  --font: 'Nunito Variable', 'Nunito', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Fredoka Variable', 'Fredoka', var(--font);
+}
+/* Dark: the same hues on a navy page */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c2736;
+    --surface: #21262d;
+    --surface-muted: #39424d;
+    --selected: #004a76;
+    --border: #505d6d;
+    --fg: #f6f7f9;
+    --fg-muted: #bec6d1;
+    --heading: #c7dff0;
+    --brand: #0170ba;
+    --brand-shadow: #003756;
+    --brand-ink: #93c3e1;
+    --focus: #3189c4;
+    --changed: #d82f24;
+    --accent: #93c3e1;
+    --new: #2f8464;
+    --neutral: #505d6d;
+    --neutral-fg: #f6f7f9;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 600 16px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2 { font-family: var(--font-display); font-weight: 600; margin: 0; color: var(--heading); }
+a { color: var(--brand-ink); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Header: title, summary and the switch, kept at the top while scrolling */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 16px 24px;
+  background: var(--surface);
+  border-bottom: 2px solid var(--border);
+}
+h1 { font-size: 30px; line-height: 1.2; }
+h1 .vs { color: var(--fg-muted); font-size: 20px; }
+.meta { margin: 0; color: var(--fg-muted); font-size: 14px; }
+.meta time { white-space: nowrap; }
+
+.controls { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+
+/* Phosphor icons, in the text colour */
+.icon { width: 20px; height: 20px; flex-shrink: 0; }
+
+
+/* Segmented, soft: exclusive options side by side in a frame; the chosen one
+   in brand text on a pill of the selected colour that slides to it
+   (report.js) */
+.segmented {
+  position: relative;
+  display: inline-flex;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  border: 2px solid var(--border);
+  border-bottom-width: 4px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+.segmented legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.segmented .pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 12px;
+  background: var(--selected);
+  opacity: 0;
+  transition: transform .3s ease-out, width .3s ease-out;
+}
+.segmented .option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 12px;
+  transition: background-color .3s;
+}
+.segmented label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 80px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  color: var(--fg-muted);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .3s;
+}
+.segmented .option:hover:not(:has(:checked)) { background: var(--surface-muted); }
+.segmented .option:hover:not(:has(:checked)) label { color: var(--fg); }
+.segmented .option:has(:checked) :is(label, .inner) { color: var(--brand-ink); }
+.segmented:not(.ready) .option:has(:checked) { background: var(--selected); }
+/* An icon button inside an option (the swipe's direction); its click does not
+   reach the option */
+.segmented .option:has(.inner) label { padding-right: 4px; }
+.segmented .inner {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: 4px;
+  padding: 0;
+  border: 2px solid var(--border);
+  border-bottom-width: 3px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--fg-muted);
+  cursor: pointer;
+  transition: translate .1s, border-bottom-width .1s, background-color .15s;
+}
+.segmented .inner .icon { width: 16px; height: 16px; }
+.segmented .inner:hover { background: var(--surface-muted); color: var(--fg); }
+.segmented .inner:active { translate: 0 1px; border-bottom-width: 2px; }
+.segmented .option:has(:checked) .inner { border-color: color-mix(in srgb, var(--brand) 35%, var(--border)); }
+.segmented .inner:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+.segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Toggle buttons in a segmented frame: on, in brand text on the selected
+   colour; the primary one (Diff) in solid brand colour, and brand text while
+   off */
+.seg-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--fg-muted);
+  font: 700 14px/1 var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .3s, background-color .3s;
+}
+.seg-button:hover { background: var(--surface-muted); color: var(--fg); }
+.seg-button[aria-pressed="true"] { background: var(--selected); color: var(--brand-ink); }
+.seg-button.primary { color: var(--brand-ink); }
+.seg-button.primary[aria-pressed="true"] { background: var(--brand); color: var(--brand-fg); }
+.seg-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* The diff's tools (Focus, Party) slide out of the Diff button while it is on,
+   and fold away, out of reach, while it is off */
+.diff-group { gap: 0; }
+.diff-group .tool {
+  max-width: 160px;
+  margin-right: 4px;
+  overflow: hidden;
+  transition: max-width .35s ease-out, padding .35s ease-out, margin .35s ease-out, opacity .25s, color .3s, background-color .3s, visibility 0s;
+}
+body:not(.show-diff) .diff-group .tool {
+  max-width: 0;
+  padding-inline: 0;
+  margin-right: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: max-width .35s ease-in, padding .35s ease-in, margin .35s ease-in, opacity .2s, visibility 0s .35s;
+}
+body[data-axis="h"] #axis .icon:nth-of-type(2),
+body[data-axis="v"] #axis .icon:nth-of-type(1) { display: none; }
+
+main { display: grid; gap: 24px; padding: 24px; }
+.empty { color: var(--fg-muted); }
+
+/* One card per changed snapshot */
+.card {
+  padding: 16px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-bottom-width: 4px;
+  border-radius: var(--radius);
+}
+.card-head {
+  position: sticky;
+  top: var(--header-h, 0px);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: -16px -16px 12px;
+  padding: 16px;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface);
+}
+/* The card's head stays under the page's header while the card scrolls */
+h2 { font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; }
+
+/* Chip: a small label with a darker base in its own colour */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px 3px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--neutral);
+  color: var(--neutral-fg);
+  box-shadow: inset 0 -3px 0 var(--border);
+}
+.chip.new { background: var(--new); color: var(--new-fg); box-shadow: inset 0 -3px 0 rgb(0 0 0 / .22); }
+.card-head .meta { font-size: 14px; }
+.chip.changed { background: var(--changed); color: var(--changed-fg); box-shadow: inset 0 -3px 0 rgb(0 0 0 / .22); }
+
+.row { display: flex; gap: var(--gap); }
+figure { flex: 1; min-width: 0; margin: 0; }
+figcaption { margin-bottom: 8px; min-width: 0; }
+/* A caption: the side's chip (Baseline, Latest) and its ref */
+.side { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+/* A ref (branch): its icon and name on the selected colour */
+.ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 4px;
+  border-radius: 6px;
+  background: var(--selected);
+  color: var(--brand-ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ref .icon { width: 1em; height: 1em; }
+.side .ref { font-size: 14px; }
+h1 .ref { font: inherit; padding: 1px 6px; vertical-align: baseline; }
+.chip.baseline { background: var(--neutral); color: var(--neutral-fg); }
+.chip.latest { background: var(--selected); color: var(--brand-ink); box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--brand) 35%, var(--surface)); }
+figure a { display: block; border-radius: 12px; }
+img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-muted);
+}
+
+/* The changed pixels in green over B (marks.png, transparent elsewhere), in
+   two copies: the one underneath white with a white glow (made black, then
+   inverted, then shadowed), the one on top unfiltered */
+.layers { position: relative; display: block; }
+.layers :is(.marks, .marks-under) {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  border-color: transparent;
+  background: transparent;
+  pointer-events: none;
+}
+
+body:not(.show-diff) .layers .marks-under { display: none; }
+.layers .marks-under { filter: brightness(0) invert(1) drop-shadow(0 0 2px #ffffff80) drop-shadow(0 0 6px #ffffff); }
+
+/* Focus: B goes grey and dark under the changed pixels, and
+   over the images the pointer becomes a magnifier (.lens, moved by report.js) */
+body.focus.show-diff .layers > img:first-child { filter: saturate(0) brightness(35%); transition: filter .2s; }
+body.focus.show-diff .layers { cursor: none; }
+body.focus.show-diff .swipe-box.near-handle { cursor: ew-resize; }
+body.focus.show-diff[data-axis="v"] .swipe-box.near-handle { cursor: ns-resize; }
+.lens {
+  --size: 220px;
+  position: fixed;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: var(--size);
+  height: var(--size);
+  border: 3px solid var(--brand);
+  border-radius: 50%;
+  overflow: hidden;
+  background-color: var(--surface);
+  box-shadow: 0 0 0 2px #fff, 0 8px 24px rgb(0 0 0 / .35);
+  pointer-events: none;
+  display: none;
+}
+.lens.on { display: block; }
+/* Two layers, so B darkens as in the page and its marks do not */
+.lens > span { position: absolute; inset: 0; background-repeat: no-repeat; }
+.lens.on-b .lens-image { filter: saturate(0) brightness(35%); }
+.lens .lens-under { filter: brightness(0) invert(1) drop-shadow(0 0 2px #ffffff80) drop-shadow(0 0 6px #ffffff); }
+.lens:not(.on-b) .lens-marks { display: none; }
+
+/* Party: the changed pixels swing to the opposite hue and fade a little; each
+   card starts at another point */
+@keyframes party-hue {
+  0%, 100% { filter: hue-rotate(0deg) opacity(1); }
+  50% { filter: hue-rotate(180deg) opacity(.7); }
+}
+body.party .marks { animation: party-hue .6s ease-in-out infinite; }
+body.party .card:nth-child(3n + 2) .marks { animation-delay: -.2s; }
+body.party .card:nth-child(3n) .marks { animation-delay: -.4s; }
+/* With reduced motion, one still colour instead */
+@media (prefers-reduced-motion: reduce) {
+  body.party .marks { animation: none; filter: hue-rotate(180deg); }
+}
+body.show-diff .no-diff,
+body:not(.show-diff) .with-diff { display: none; }
+
+/* A snapshot only one run has: alone, centred */
+.row.solo { justify-content: center; }
+.row.solo figure { flex: 0 1 50%; }
+
+/* Views: A and B side by side, or one swipe in their place, A left of the
+   divider and B right of it */
+body[data-view="side"] figure.swipe,
+body[data-view="swipe"] .row:not(.solo) :is(figure.a, figure.b) { display: none; }
+/* V: the swipe is cut across, old above and new below */
+body[data-axis="v"] .swipe-box { cursor: ns-resize; }
+body[data-axis="v"] .swipe-box .swipe-top { clip-path: inset(0 0 calc(100% - var(--pos)) 0); }
+body[data-axis="v"] .swipe-handle { top: var(--pos); bottom: auto; left: 0; right: 0; width: auto; height: 2px; translate: 0 -1px; }
+body[data-axis="v"] .swipe-handle::after { rotate: 90deg; }
+body[data-axis="v"] .swipe figcaption > .side:first-child::before { content: "↑"; }
+body[data-axis="v"] .swipe figcaption > .side:last-child::before { content: "↓"; }
+/* The swipe fits on the screen under the headers (the captures are 16:9), at
+   most 1200px wide, centred */
+figure.swipe {
+  max-width: min(1200px, calc((100vh - var(--header-h, 0px) - 150px) * 16 / 9));
+  margin-inline: auto;
+}
+figure.swipe figcaption { display: flex; justify-content: space-between; gap: 12px; }
+body[data-axis="v"] .swipe figcaption .side::before { color: var(--fg-muted); font-weight: 700; }
+.swipe-box {
+  --pos: 50%;
+  position: relative;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+.swipe-box img { border: 0; border-radius: 0; pointer-events: none; }
+.swipe-box .swipe-top {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  clip-path: inset(0 calc(100% - var(--pos)) 0 0);
+}
+.swipe-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--pos);
+  width: 2px;
+  translate: -1px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .25);
+}
+.swipe-handle::after {
+  content: "‹ ›";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--brand-fg);
+  font: 700 16px/1 var(--font);
+  box-shadow: 0 2px 0 var(--brand-shadow), 0 1px 4px rgb(0 0 0 / .3);
+}
+
+@media (max-width: 720px) {
+  .row { flex-direction: column; }
+  .row.solo figure { flex-basis: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: .01ms !important; }
+}

@@ -52,8 +52,8 @@ CA_DIFF_KEYS=(
   REPO APP APP_DIR APP_ENV ARCHIVES_DIR SCREENSHOTS_DIR BUILD_CMD E2E_CMD
   SPEC_VAR TAG_VAR ENV_SET ENV_COPY PORT_VAR PORT PORT_SET
   WORKTREE_SCRIPT WORKTREE_DIR WORKTREE_PREFIX WORKTREE_SETUP
-  OUT OLD NEW SPEC TAG KEEP REUSE_OLD SKIP_BUILD CACHE OPEN PARALLEL
-  CHROME VIEWPORT JPEG_QUALITY SETTLE_MS COLORS
+  OUT MAX_AGE_DAYS OLD NEW SPEC TAG KEEP REUSE_OLD SKIP_BUILD CACHE OPEN PARALLEL
+  CHROME VIEWPORT JPEG_QUALITY SETTLE_MS REPORT_CSS COLORS
 )
 
 # The repo to test: default, the git checkout ca-diff is run from
@@ -83,6 +83,9 @@ CA_DIFF_KEYS=(
 : ${CA_DIFF_WORKTREE_SETUP:=pnpm i --frozen-lockfile --prefer-offline}
 # Runs
 : ${CA_DIFF_OUT:=$CA_DIFF_DATA/out}
+# Runs and comparisons older than this many days are removed at the start of
+# compare and capture; 0 keeps them all
+: ${CA_DIFF_MAX_AGE_DAYS:=7}
 : ${CA_DIFF_OLD:=main}
 : ${CA_DIFF_NEW:=local}
 : ${CA_DIFF_SPEC:=}
@@ -98,6 +101,8 @@ CA_DIFF_KEYS=(
 : ${CA_DIFF_VIEWPORT:=1920x1080}
 : ${CA_DIFF_JPEG_QUALITY:=90}
 : ${CA_DIFF_SETTLE_MS:=1000}
+# A stylesheet for report.html, after its own: a file (inlined) or a URL
+: ${CA_DIFF_REPORT_CSS:=}
 # Colour per role, "old=36:new=33" (see lib/ui.zsh)
 : ${CA_DIFF_COLORS:=}
 export CA_DIFF_COLORS
