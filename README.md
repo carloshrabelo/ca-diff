@@ -194,7 +194,7 @@ out/
 
 ## What it changes in the repo
 
-- During a capture, the app env file gets the run's spec and tag, `CA_DIFF_ENV_SET`, `CA_DIFF_ENV_COPY` and, when the port moves, `CA_DIFF_PORT_SET`. The original comes back at the end, even after an error or Ctrl-C. If a capture is killed, `out/.env-backup/` keeps the original until the next run puts it back.
+- During a capture, the app env file gets the run's spec and tag, `CA_DIFF_ENV_SET`, `CA_DIFF_ENV_COPY` and, when the port moves, `CA_DIFF_PORT_SET`. The original comes back at the end, even after an error, Ctrl-C or closing the terminal. If a capture is killed, `out/.env-backup/` keeps the original until the next run puts it back.
 - One capture at a time per `CA_DIFF_OUT`: a second one stops and names the run in progress, since both would share the worktrees and the env backups.
 - Cypress's screenshots are deleted after each capture.
 - For refs, the `<prefix>-old` and `<prefix>-new` worktrees and the branches of the same name. They stay by default; `ca-diff remove-worktrees` removes them.

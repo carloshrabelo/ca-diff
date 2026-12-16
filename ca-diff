@@ -131,6 +131,14 @@ lock_run() {
   ca_diff_restore_envs
 }
 
+# A signal ends ca-diff through exit, so each capture's always block puts its
+# app env file back (closing the terminal sends HUP)
+signal_traps() {
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  trap 'exit 129' HUP
+}
+
 # At exit: free the lock and, with CA_DIFF_KEEP=0, remove the worktrees
 on_exit() {
   [ "$(cat $CA_DIFF_OUT/.lock 2>/dev/null)" = $$ ] && rm -f $CA_DIFF_OUT/.lock
@@ -155,11 +163,11 @@ capture_parallel() {
     ca_diff_capture $runs[i] $dirs[i] $ports[i] &
     pids+=$!
   done
-  trap 'ca_diff_say "" warn "Stopping the captures…"; kill_tree $pids; wait; ca_diff_restore_envs; exit 130' INT TERM
+  trap 'ca_diff_say "" warn "Stopping the captures…"; kill_tree $pids; wait; ca_diff_restore_envs; exit 130' INT TERM HUP
   for pid in $pids; do
     wait $pid || rc=1
   done
-  trap - INT TERM
+  signal_traps
   return $rc
 }
 
@@ -232,6 +240,7 @@ case $COMMAND in
     ref=${POSITIONAL[2]:-local}
     lock_run
     trap on_exit EXIT
+    signal_traps
     git -C $CA_DIFF_REPO fetch -q origin
     dir=$(ca_diff_checkout_for $ref new) || exit 1
     ca_diff_capture $POSITIONAL[1] $dir || exit 1
@@ -242,6 +251,7 @@ case $COMMAND in
     [ ${#POSITIONAL} -ge 2 ] && export CA_DIFF_TAG=$POSITIONAL[2]
     lock_run
     trap on_exit EXIT
+    signal_traps
     git -C $CA_DIFF_REPO fetch -q origin || { ca_diff_say "" fail 'git fetch failed'; exit 1; }
 
     # A local side runs on the repo's own port: when ca-diff cannot move it,
