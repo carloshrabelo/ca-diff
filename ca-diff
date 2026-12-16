@@ -40,10 +40,10 @@ export CA_DIFF_HOME
 
 usage() { sed -n '2,34p' $CA_DIFF_SELF | sed 's/^# \{0,1\}//'; }
 
-COMMAND=compare
-case ${1:-} in
-  compare|capture|render|diff|open|remove-worktrees|config) COMMAND=$1; shift ;;
-esac
+# The command is the first word that is not an option, so options may come
+# before it (ca-diff --no-open diff a b)
+COMMANDS=(compare capture render diff open remove-worktrees config)
+COMMAND=
 
 POSITIONAL=()
 while [ $# -gt 0 ]; do
@@ -63,9 +63,16 @@ while [ $# -gt 0 ]; do
     --env-file) export CA_DIFF_ENV_FILE=${2:A}; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     -*) echo "unknown option: $1"; usage; exit 2 ;;
-    *) POSITIONAL+=$1; shift ;;
+    *)
+      if [ -z "$COMMAND" ] && [ ${#POSITIONAL} -eq 0 ] && (( ${COMMANDS[(Ie)$1]} )); then
+        COMMAND=$1
+      else
+        POSITIONAL+=$1
+      fi
+      shift ;;
   esac
 done
+: ${COMMAND:=compare}
 
 source $CA_DIFF_HOME/lib/config.zsh
 source $CA_DIFF_HOME/lib/worktree.zsh
