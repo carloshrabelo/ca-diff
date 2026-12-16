@@ -1,0 +1,135 @@
+#!/bin/zsh
+# ca-diff: compares the Chromatic snapshots of two versions of a repo, locally,
+# with no Chromatic build and no snapshot cost.
+#
+# Usage: ca-diff [command] [options] [spec] [tag]
+#
+# Commands:
+#   compare (default)        capture OLD and NEW, render them and compare them
+#   capture <name> [ref]     capture one version (default: local) as run <name>
+#   render <run>             render a run's archives to JPEGs
+#   diff <runA> <runB> [filter]
+#                            compare two runs already captured
+#   remove-worktrees         remove the <prefix>-old and <prefix>-new worktrees
+#   config                   print the resolved configuration
+#
+# Options (each one sets the CA_DIFF_* variable in brackets):
+#   --repo <path>        repo to test                          [CA_DIFF_REPO]
+#   --app <name>         app whose E2E takes the snapshots     [CA_DIFF_APP]
+#   --old <ref|local>    old version (default: main)           [CA_DIFF_OLD]
+#   --new <ref|local>    new version (default: local)          [CA_DIFF_NEW]
+#   --spec <glob>        E2E spec (also the 1st argument)      [CA_DIFF_SPEC]
+#   --tag <tag>          E2E tag (also the 2nd argument)       [CA_DIFF_TAG]
+#   --out <path>         runs, images and reports              [CA_DIFF_OUT]
+#   --reuse-old          keep an old run already in --out      [CA_DIFF_REUSE_OLD=1]
+#   --skip-build         skip the app build                    [CA_DIFF_SKIP_BUILD=1]
+#   --no-keep            remove the worktrees at the end       [CA_DIFF_KEEP=0]
+#   --env-file <path>    config file (default: .env here)      [CA_DIFF_ENV_FILE]
+#
+# Each value comes from the option, else from a variable set in the shell,
+# else from the .env file, else from the default. See .env.sample.
+[ -z "${ZSH_VERSION:-}" ] && exec zsh "$0" "$@"
+set -u
+CA_DIFF_SELF=${0:A}
+CA_DIFF_HOME=${CA_DIFF_SELF:h}
+export CA_DIFF_HOME
+
+usage() { sed -n '2,29p' $CA_DIFF_SELF | sed 's/^# \{0,1\}//'; }
+
+COMMAND=compare
+case ${1:-} in
+  compare|capture|render|diff|remove-worktrees|config) COMMAND=$1; shift ;;
+esac
+
+POSITIONAL=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    --repo) export CA_DIFF_REPO=${2:A}; shift 2 ;;
+    --app) export CA_DIFF_APP=$2; shift 2 ;;
+    --old) export CA_DIFF_OLD=$2; shift 2 ;;
+    --new) export CA_DIFF_NEW=$2; shift 2 ;;
+    --spec) export CA_DIFF_SPEC=$2; shift 2 ;;
+    --tag) export CA_DIFF_TAG=$2; shift 2 ;;
+    --out) export CA_DIFF_OUT=${2:A}; shift 2 ;;
+    --reuse-old) export CA_DIFF_REUSE_OLD=1; shift ;;
+    --skip-build) export CA_DIFF_SKIP_BUILD=1; shift ;;
+    --no-keep) export CA_DIFF_KEEP=0; shift ;;
+    --env-file) export CA_DIFF_ENV_FILE=${2:A}; shift 2 ;;
+    -h|--help) usage; exit 0 ;;
+    -*) echo "unknown option: $1"; usage; exit 2 ;;
+    *) POSITIONAL+=$1; shift ;;
+  esac
+done
+
+source $CA_DIFF_HOME/lib/config.zsh
+source $CA_DIFF_HOME/lib/worktree.zsh
+source $CA_DIFF_HOME/lib/capture.zsh
+
+if [ -z "$CA_DIFF_REPO" ] || [ ! -e "$CA_DIFF_REPO/.git" ]; then
+  echo "No repo to test: set CA_DIFF_REPO in .env, export it, or pass --repo <path>."
+  exit 1
+fi
+if [ -z "$CA_DIFF_APP" ] && [[ $COMMAND == (compare|capture) ]]; then
+  echo "No app: set CA_DIFF_APP in .env, export it, or pass --app <name>."
+  exit 1
+fi
+
+# A run's name: <side>-<ref>, with anything unsafe in a folder name as -
+label() { echo "$1-${2//[^A-Za-z0-9._-]/-}"; }
+
+case $COMMAND in
+  config)
+    ca_diff_print_config
+    ;;
+
+  remove-worktrees)
+    ca_diff_remove_worktrees
+    ;;
+
+  render)
+    [ ${#POSITIONAL} -ge 1 ] || { usage; exit 2; }
+    node $CA_DIFF_HOME/lib/diff.mjs $POSITIONAL[1]
+    ;;
+
+  diff)
+    [ ${#POSITIONAL} -ge 2 ] || { usage; exit 2; }
+    node $CA_DIFF_HOME/lib/diff.mjs $POSITIONAL
+    ;;
+
+  capture)
+    [ ${#POSITIONAL} -ge 1 ] || { usage; exit 2; }
+    ref=${POSITIONAL[2]:-local}
+    [ "$CA_DIFF_KEEP" = 0 ] && trap ca_diff_remove_worktrees EXIT INT TERM
+    git -C $CA_DIFF_REPO fetch -q origin
+    dir=$(ca_diff_checkout_for $ref new) || exit 1
+    ca_diff_capture $POSITIONAL[1] $dir
+    ;;
+
+  compare)
+    [ ${#POSITIONAL} -ge 1 ] && export CA_DIFF_SPEC=$POSITIONAL[1]
+    [ ${#POSITIONAL} -ge 2 ] && export CA_DIFF_TAG=$POSITIONAL[2]
+    [ "$CA_DIFF_KEEP" = 0 ] && trap ca_diff_remove_worktrees EXIT INT TERM
+    git -C $CA_DIFF_REPO fetch -q origin || { echo 'git fetch failed'; exit 1; }
+
+    # A local side runs on the repo's own preview port: check it before any capture
+    if [ $CA_DIFF_OLD = local ] || [ $CA_DIFF_NEW = local ]; then
+      port=$(ca_diff_port_of $CA_DIFF_REPO)
+      if lsof -nP -iTCP:$port -sTCP:LISTEN >/dev/null 2>&1; then
+        echo "Port $port is in use (a dev server?). The local side would test that server, not this build. Stop it first."
+        exit 1
+      fi
+    fi
+
+    for side in old new; do
+      ref=${(P)${:-CA_DIFF_${(U)side}}}
+      run=$(label $side $ref)
+      if [ $side = old ] && [ "$CA_DIFF_REUSE_OLD" = 1 ] && [ -d $CA_DIFF_OUT/$run/archive ]; then
+        echo "[old] reusing the capture in $CA_DIFF_OUT/$run"
+        continue
+      fi
+      dir=$(ca_diff_checkout_for $ref $side) || exit 1
+      ca_diff_capture $run $dir || exit 1
+    done
+    node $CA_DIFF_HOME/lib/diff.mjs $(label old $CA_DIFF_OLD) $(label new $CA_DIFF_NEW)
+    ;;
+esac

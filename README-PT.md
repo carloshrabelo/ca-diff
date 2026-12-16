@@ -1,0 +1,202 @@
+# ca-diff
+
+O `ca-diff` mostra o que o Chromatic acusaria numa mudança, sem abrir um build no Chromatic e sem gastar snapshots. Ele roda o E2E de um app em duas versões do código, transforma os snapshots do Chromatic em JPEGs e compara pixel a pixel. Serve para:
+
+- conferir, antes do push, se uma mudança altera algum snapshot;
+- separar uma mudança real de ruído (animação, loading, fonte);
+- mostrar a um revisor o que mudou, com imagens.
+
+Funciona com apps cujo E2E em Cypress tira snapshots com a [integração do Chromatic com o Cypress](https://www.chromatic.com/docs/cypress/), que grava arquivos que o `build-archive-storybook` transforma num Storybook.
+
+In English: [README.md](README.md).
+
+## Como funciona
+
+```mermaid
+flowchart LR
+  E2E["E2E<br/>(snapshots do Chromatic)"] --> ARQ["chromatic-archives<br/>(JSON, 1 pasta por rodada)"]
+  ARQ --> SB["build-archive-storybook<br/>(Storybook estático)"]
+  SB --> IMG["Chrome headless<br/>(1 JPEG por snapshot)"]
+  IMG --> CMP["comparação<br/>pixel a pixel"]
+  CMP --> REP["report.html"]
+```
+
+1. Cada snapshot que o E2E tira é gravado como um arquivo do Chromatic em `cypress/downloads/chromatic-archives`, dentro do app. Esses arquivos são JSON (o DOM da página), não imagens. O `ca-diff` guarda essa pasta como uma rodada.
+2. Ele transforma cada rodada num Storybook estático com o `build-archive-storybook`, o mesmo que o Chromatic usa. Cada snapshot vira uma história.
+3. Abre cada história no Chrome headless, com movimento reduzido, e salva um JPEG em `<rodada>/images/`. Também guarda uma cópia sem perda em `<rodada>/.png/` para a comparação, então cada rodada é renderizada uma vez só.
+4. Compara as duas rodadas pixel a pixel e escreve o `report.html`.
+
+A versão antiga e a nova rodam, cada uma, num checkout próprio:
+- **`local`** é o checkout do repo como está, incluindo as mudanças não commitadas e os arquivos não rastreados.
+- **Uma ref** (branch, tag ou commit) roda num worktree do git, `<prefixo>-old` ou `<prefixo>-new`. Uma branch é lida do `origin` depois de um fetch: `main` quer dizer `origin/main`. O worktree é criado pelo script de worktree do próprio repo, se você configurar um, ou por `git worktree add` e uma instalação.
+
+## Instalação
+
+1. Coloque o `ca-diff` no seu `PATH`, ou chame pelo caminho:
+
+   ```sh
+   ln -s /caminho/do/ca-diff/ca-diff ~/.local/bin/ca-diff
+   ```
+
+2. Copie o `.env.sample` para `.env` e defina pelo menos `CA_DIFF_REPO` e `CA_DIFF_APP`, e depois os comandos e as chaves de env que o seu app usa. O `.env` não é commitado.
+3. Confira o resultado com `ca-diff config`.
+
+Você precisa de:
+- zsh, Node.js e git;
+- dependências do repo instaladas: o Playwright (`playwright-core`) e o `chromatic` (`build-archive-storybook`) vêm do `node_modules` dele;
+- Google Chrome, no caminho do `CA_DIFF_CHROME`;
+- nada escutando na porta em que o E2E serve o build (`CA_DIFF_PORT_VAR` no env do app, ou `CA_DIFF_PORT`). O E2E testaria esse servidor, e não o build; o `ca-diff` para antes de qualquer captura se a porta estiver ocupada.
+
+## Configuração
+
+Cada configuração é uma variável `CA_DIFF_*`. Cada uma vem, nesta ordem:
+
+1. do parâmetro da linha de comando;
+2. de uma variável já definida no shell: `export CA_DIFF_OLD=feature/header`, ou `CA_DIFF_OLD=… ca-diff`;
+3. do arquivo `.env` ao lado do `ca-diff`, ou do passado com `--env-file`;
+4. do valor padrão.
+
+O `ca-diff config` mostra os valores resolvidos. O `.env.sample` descreve todas as chaves.
+
+### Repo e app
+
+| Variável | Parâmetro | O que é | Padrão |
+| --- | --- | --- | --- |
+| `CA_DIFF_REPO` | `--repo` | Repo a testar | o checkout git de onde for chamado |
+| `CA_DIFF_APP` | `--app` | App cujo E2E tira os snapshots | obrigatório |
+| `CA_DIFF_APP_DIR` | | Pasta do app no repo | `apps/<app>` |
+| `CA_DIFF_APP_ENV` | | Arquivo de env do app, a partir da pasta dele, editado em cada rodada | `.env` |
+| `CA_DIFF_ARCHIVES_DIR` | | Onde o E2E grava os arquivos, a partir da pasta do app | `cypress/downloads/chromatic-archives` |
+| `CA_DIFF_SCREENSHOTS_DIR` | | Screenshots do Cypress, apagados depois de cada rodada | `cypress/screenshots` |
+| `CA_DIFF_BUILD_CMD` | | Comando de build, rodado no checkout. `{app}` e `{app_dir}` são substituídos | `npm run build --prefix {app_dir}` |
+| `CA_DIFF_E2E_CMD` | | Comando do E2E, rodado no checkout | `npm run e2e --prefix {app_dir}` |
+| `CA_DIFF_SPEC_VAR` | | Chave do env do app que recebe o spec | `CYPRESS_SPEC` |
+| `CA_DIFF_TAG_VAR` | | Chave do env do app que recebe a tag | `CUCUMBER_TAG` |
+| `CA_DIFF_ENV_SET` | | Pares `CHAVE=valor` extras para a rodada, separados por espaço | |
+| `CA_DIFF_ENV_COPY` | | Pares `arquivo:CHAVE` extras: a CHAVE recebe o valor que tem em outro arquivo de env do app | |
+| `CA_DIFF_PORT_VAR` | | Chave do env do app com a porta em que o E2E serve o build | `PREVIEW_PORT` |
+| `CA_DIFF_PORT` | | Essa porta quando a chave não está definida | `3000` |
+
+### Versões e rodadas
+
+| Variável | Parâmetro | O que é | Padrão |
+| --- | --- | --- | --- |
+| `CA_DIFF_OLD` | `--old` | Versão antiga: `local` ou uma ref | `main` |
+| `CA_DIFF_NEW` | `--new` | Versão nova: `local` ou uma ref | `local` |
+| `CA_DIFF_SPEC` | `--spec`, 1º argumento | Spec do E2E: um glob ou caminhos separados por vírgula, a partir da pasta do app | todos os specs |
+| `CA_DIFF_TAG` | `--tag`, 2º argumento | Tag do E2E. Vazia mantém a do próprio app | |
+| `CA_DIFF_OUT` | `--out` | Rodadas, imagens e relatórios | `out/` ao lado do `ca-diff` |
+| `CA_DIFF_KEEP` | `--no-keep` define 0 | 1 mantém os worktrees para a próxima rodada, que só faz um `reset`; 0 remove no fim | `1` |
+| `CA_DIFF_REUSE_OLD` | `--reuse-old` define 1 | 1 reaproveita uma rodada antiga que já está em `CA_DIFF_OUT`, sem capturar de novo. Só com o mesmo spec e a mesma tag | `0` |
+| `CA_DIFF_SKIP_BUILD` | `--skip-build` define 1 | 1 pula o build, quando só os cenários ou os passos mudaram | `0` |
+| `CA_DIFF_WORKTREE_DIR` | | Pasta dos worktrees, relativa ao repo ou absoluta | `worktrees/` ao lado do `ca-diff` |
+| `CA_DIFF_WORKTREE_PREFIX` | | Nome dos worktrees e branches: `<prefixo>-old`, `<prefixo>-new` | `ca-diff` |
+| `CA_DIFF_WORKTREE_SCRIPT` | | Um script do repo, chamado como `<script> new <branch>` e `<script> remove --force <branch>`, que cria os worktrees em `CA_DIFF_WORKTREE_DIR` | |
+| `CA_DIFF_WORKTREE_SETUP` | | Sem script: a instalação rodada num worktree novo | `pnpm i --frozen-lockfile --prefer-offline` |
+| `CA_DIFF_ENV_FILE` | `--env-file` | Arquivo de configuração | `.env` ao lado do `ca-diff` |
+
+### Renderização
+
+| Variável | O que é | Padrão |
+| --- | --- | --- |
+| `CA_DIFF_CHROME` | Executável do Chrome | `/Applications/Google Chrome.app/…` |
+| `CA_DIFF_VIEWPORT` | Tamanho do screenshot | `1920x1080` |
+| `CA_DIFF_JPEG_QUALITY` | Qualidade do JPEG, de 1 a 100 | `90` |
+| `CA_DIFF_SETTLE_MS` | Espera depois de o snapshot carregar, antes do screenshot | `1000` |
+
+## Uso
+
+### Comparar duas versões
+
+`compare` é o comando padrão: captura a versão antiga e a nova, renderiza as duas e compara.
+
+```sh
+# O checkout atual (com as mudanças não commitadas) contra a main
+ca-diff "cypress/features/settings/*.feature"
+
+# Só as mudanças não commitadas: o último commit contra o checkout
+ca-diff --old HEAD "cypress/features/settings/*.feature"
+
+# Duas branches, com variáveis do shell
+CA_DIFF_NEW=feature/new-header CA_DIFF_OLD=main ca-diff
+
+# O lado novo falhou? Captura só o lado novo de novo
+ca-diff --reuse-old "cypress/features/settings/*.feature"
+```
+
+A saída lista cada snapshot como `same` ou com o número de pixels diferentes, e termina com o caminho do relatório:
+
+```
+Settings_page: same
+Settings_page_Edit_dialog: 5321 pixels differ
+...
+1 of 7 differ. Report: /caminho/do/ca-diff/out/old-main-vs-new-local/report.html
+```
+
+Abra o `report.html` no navegador. Para cada snapshot que mudou, ele mostra A, B e um mapa com os pixels mudados em vermelho sobre A em cinza.
+
+### Outros comandos
+
+| Comando | O que faz |
+| --- | --- |
+| `ca-diff capture <nome> [ref]` | Captura uma versão (padrão: `local`) como a rodada `<nome>`, com os JPEGs |
+| `ca-diff render <rodada>` | Gera os JPEGs dos arquivos de uma rodada |
+| `ca-diff diff <A> <B> [filtro]` | Compara duas rodadas já capturadas; o filtro mantém os snapshots cujo nome o contém |
+| `ca-diff remove-worktrees` | Remove os worktrees `<prefixo>-old` e `<prefixo>-new` e as branches deles |
+| `ca-diff config` | Mostra a configuração resolvida |
+
+Uma rodada é um nome em `CA_DIFF_OUT` ou um caminho. O `compare` nomeia as rodadas `old-<ref>` e `new-<ref>`.
+
+## O que fica em `out/`
+
+```
+out/
+  old-main/
+    archive/            arquivos do Chromatic (JSON) gerados pelo E2E
+    images/*.jpg        uma imagem por snapshot
+    .png/               cópias sem perda, lidas pela comparação
+  new-local/            o mesmo para a outra rodada
+  old-main-vs-new-local/
+    report.html
+    <snapshot>/a.jpg, b.jpg, diff.jpg
+  <rodada>-build.log, <rodada>-e2e.log, worktree-<lado>.log
+```
+
+## O que ele muda no repo
+
+- Durante a captura, o arquivo de env do app recebe o spec e a tag da rodada, o `CA_DIFF_ENV_SET` e o `CA_DIFF_ENV_COPY`. O original volta no fim, mesmo depois de erro ou Ctrl-C.
+- Os screenshots do Cypress são apagados depois de cada captura.
+- Para refs, os worktrees `<prefixo>-old` e `<prefixo>-new` e as branches com o mesmo nome. Eles ficam por padrão; o `ca-diff remove-worktrees` remove.
+
+## Rodar só alguns cenários
+
+Uma rodada completa demora. Para olhar poucos cenários:
+
+1. Adicione uma tag, como `@focus`, aos cenários, sem tirar as que já existem.
+2. Rode com essa tag e os specs:
+
+   ```sh
+   ca-diff --tag @focus "cypress/features/settings/*.feature"
+   ```
+
+3. Tire as tags no fim.
+
+As tags precisam estar nas duas versões. Para uma ref antiga, isso exige um commit que as tenha; por isso, com tags, normalmente se compara `--old HEAD` com `local`.
+
+## Separar mudança de ruído
+
+Uma diferença pode ser ruído de renderização: um frame de animação, um skeleton ou uma fonte que ainda não carregou. Para saber:
+
+1. Capture a mesma versão duas vezes: `ca-diff capture a` e `ca-diff capture b`.
+2. Compare com `ca-diff diff a b`. O que aparecer ali é ruído.
+3. Uma diferença entre a versão antiga e a nova que não aparece entre `a` e `b` vem da mudança.
+
+Poucos pixels espalhados costumam ser antialiasing. Uma área inteira em vermelho no mapa costuma ser mudança real ou um estado diferente (loading, animação). Um `CA_DIFF_SETTLE_MS` maior dá mais tempo para estados lentos.
+
+## Limitações
+
+- O screenshot é tirado do Storybook do arquivo, e não pelo Chromatic. Fonte, tamanho de janela e navegador podem diferir um pouco do que o Chromatic mostra. Use o `ca-diff` para saber **se** e **onde** algo mudou; o seu build do Chromatic continua sendo a verificação final.
+- Cobre um app por vez.
+- Cenários que falham não gravam snapshot. O `ca-diff` avisa quando o E2E termina com falhas: confira o log antes de confiar na comparação.
+- A primeira rodada com uma ref instala as dependências no worktree dela, o que leva alguns minutos. Os lados rodam um depois do outro, na porta do env de cada checkout.
+- Usa `sed -i ''` e `lsof`, então roda no macOS.

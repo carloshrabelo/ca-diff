@@ -1,0 +1,77 @@
+# Sets KEY=value in an env file: replaces the line, or adds it
+ca_diff_set_env() {
+  local file=$1 key=$2 val=$3
+  if grep -qE "^$key=" $file; then
+    sed -i '' "s|^$key=.*|$key=$val|" $file
+  else
+    printf '%s=%s\n' $key "$val" >> $file
+  fi
+}
+
+# The port the E2E serves the build on, in a checkout
+ca_diff_port_of() {
+  local port
+  port=$(grep -E "^$CA_DIFF_PORT_VAR=" $1/$CA_DIFF_APP_DIR/$CA_DIFF_APP_ENV 2>/dev/null |
+    cut -d= -f2- | tr -d "\"' ")
+  echo ${port:-$CA_DIFF_PORT}
+}
+
+# ca_diff_capture <name> <checkout>
+# Runs the app's E2E in <checkout>, keeps the Chromatic archives it writes in
+# $CA_DIFF_OUT/<name> and renders them to JPEGs. The app's env file is edited
+# for the run and put back afterwards, even after an error or Ctrl-C.
+ca_diff_capture() {
+  local name=$1 repo=$2
+  local app=$repo/$CA_DIFF_APP_DIR
+  local env=$app/$CA_DIFF_APP_ENV dest=$CA_DIFF_OUT/$name
+  local backup port pair file key val rc
+  [ -f $env ] || { echo "[$name] no $env (CA_DIFF_APP_DIR, CA_DIFF_APP_ENV)"; return 1; }
+
+  port=$(ca_diff_port_of $repo)
+  if lsof -nP -iTCP:$port -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "[$name] port $port is in use (a dev server?): the E2E would test it, not this build. Stop it first."
+    return 1
+  fi
+
+  mkdir -p $CA_DIFF_OUT
+  backup=$(mktemp)
+  cp $env $backup
+  {
+    [ -n "$CA_DIFF_TAG" ] && ca_diff_set_env $env $CA_DIFF_TAG_VAR "\"$CA_DIFF_TAG\""
+    ca_diff_set_env $env $CA_DIFF_SPEC_VAR "\"$CA_DIFF_SPEC\""
+    for pair in ${(z)CA_DIFF_ENV_SET}; do
+      ca_diff_set_env $env ${pair%%=*} "${pair#*=}"
+    done
+    for pair in ${(z)CA_DIFF_ENV_COPY}; do
+      file=$app/${pair%%:*} key=${pair#*:}
+      val=$(grep -E "^$key=" $file 2>/dev/null | head -1 | cut -d= -f2-)
+      [ -n "$val" ] && ca_diff_set_env $env $key "$val"
+    done
+
+    rm -rf $app/$CA_DIFF_ARCHIVES_DIR
+    if [ "$CA_DIFF_SKIP_BUILD" != 1 ]; then
+      echo "[$name] building $CA_DIFF_APP…"
+      (cd $repo && eval "$(ca_diff_cmd $CA_DIFF_BUILD_CMD)") > $CA_DIFF_OUT/$name-build.log 2>&1 ||
+        { echo "[$name] build failed: $CA_DIFF_OUT/$name-build.log"; return 1; }
+    fi
+    echo "[$name] running the E2E${CA_DIFF_TAG:+ (tag $CA_DIFF_TAG)}${CA_DIFF_SPEC:+ (spec $CA_DIFF_SPEC)}…"
+    (cd $repo && eval "$(ca_diff_cmd $CA_DIFF_E2E_CMD)") > $CA_DIFF_OUT/$name-e2e.log 2>&1
+    rc=$?
+    sed 's/\x1b\[[0-9;]*m//g' $CA_DIFF_OUT/$name-e2e.log | grep -E '^\s+(✓|[0-9]+\)) ' | head -40
+    [ $rc -ne 0 ] && echo "[$name] some scenarios failed (exit $rc): $CA_DIFF_OUT/$name-e2e.log"
+
+    if [ ! -d $app/$CA_DIFF_ARCHIVES_DIR ]; then
+      echo "[$name] no Chromatic archives in $app/$CA_DIFF_ARCHIVES_DIR: did any scenario take a snapshot?"
+      return 1
+    fi
+    rm -rf $dest
+    cp -R $app/$CA_DIFF_ARCHIVES_DIR $dest
+    rm -rf $app/$CA_DIFF_SCREENSHOTS_DIR
+    echo "[$name] $(ls $dest/archive/*.snapshot.json 2>/dev/null | wc -l | tr -d ' ') snapshots captured"
+  } always {
+    cp $backup $env
+    rm -f $backup
+  }
+  # The archives are JSON: render them to JPEGs in $dest/images
+  node $CA_DIFF_HOME/lib/diff.mjs $name
+}

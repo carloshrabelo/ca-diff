@@ -1,0 +1,202 @@
+# ca-diff
+
+`ca-diff` shows what Chromatic would report for a change, without a Chromatic build and without spending snapshots. It runs an app's E2E on two versions of the code, renders the Chromatic snapshots it takes to JPEGs and compares them pixel by pixel. Use it to:
+
+- check, before you push, whether a change alters any snapshot;
+- tell a real change from noise (an animation, a loading state, a font);
+- show a reviewer what changed, with pictures.
+
+It works with apps whose Cypress E2E takes snapshots with [Chromatic's Cypress integration](https://www.chromatic.com/docs/cypress/), which writes archives that `build-archive-storybook` can turn into a Storybook.
+
+Em português: [README-PT.md](README-PT.md).
+
+## How it works
+
+```mermaid
+flowchart LR
+  E2E["E2E<br/>(Chromatic snapshots)"] --> ARQ["chromatic-archives<br/>(JSON, 1 folder per run)"]
+  ARQ --> SB["build-archive-storybook<br/>(static Storybook)"]
+  SB --> IMG["Headless Chrome<br/>(1 JPEG per snapshot)"]
+  IMG --> CMP["pixel-by-pixel<br/>comparison"]
+  CMP --> REP["report.html"]
+```
+
+1. Each snapshot the E2E takes is written as a Chromatic archive in the app's `cypress/downloads/chromatic-archives`. The archives are JSON (the page's DOM), not images. `ca-diff` keeps that folder as a run.
+2. It turns each run into a static Storybook with `build-archive-storybook`, the same tool Chromatic uses. Each snapshot becomes a story.
+3. It opens each story in headless Chrome with reduced motion and saves a JPEG in `<run>/images/`. It also keeps a lossless copy in `<run>/.png/` for the comparison, so each run is rendered once.
+4. It compares the two runs pixel by pixel and writes `report.html`.
+
+The old and the new version each run in a checkout of their own:
+- **`local`** is the repo's checkout as it is, uncommitted and untracked changes included.
+- **A ref** (branch, tag or commit) runs in a git worktree, `<prefix>-old` or `<prefix>-new`. A branch is read from `origin` after a fetch, so `main` means `origin/main`. The worktree is made by the repo's own worktree script, if you set one, or by `git worktree add` and an install.
+
+## Set up
+
+1. Put `ca-diff` on your `PATH`, or call it by its path:
+
+   ```sh
+   ln -s /path/to/ca-diff/ca-diff ~/.local/bin/ca-diff
+   ```
+
+2. Copy `.env.sample` to `.env` and set at least `CA_DIFF_REPO` and `CA_DIFF_APP`, then the commands and env keys your app uses. `.env` is not committed.
+3. Check the result with `ca-diff config`.
+
+You need:
+- zsh, Node.js and git;
+- the repo's dependencies installed: Playwright (`playwright-core`) and `chromatic` (`build-archive-storybook`) come from its `node_modules`;
+- Google Chrome, at `CA_DIFF_CHROME`;
+- nothing listening on the port the E2E serves the build on (`CA_DIFF_PORT_VAR` in the app env file, or `CA_DIFF_PORT`). The E2E would test that server instead of the build, so `ca-diff` stops before any capture if the port is in use.
+
+## Configuration
+
+Every setting is a `CA_DIFF_*` variable. Each one comes from, in order:
+
+1. the command-line option;
+2. a variable already set in the shell: `export CA_DIFF_OLD=feature/header`, or `CA_DIFF_OLD=… ca-diff`;
+3. the `.env` file next to `ca-diff`, or the one given with `--env-file`;
+4. the default.
+
+`ca-diff config` prints the values it resolved. `.env.sample` describes every key.
+
+### Repo and app
+
+| Variable | Option | What it is | Default |
+| --- | --- | --- | --- |
+| `CA_DIFF_REPO` | `--repo` | Repo to test | the git checkout you run from |
+| `CA_DIFF_APP` | `--app` | App whose E2E takes the snapshots | required |
+| `CA_DIFF_APP_DIR` | | The app's folder in the repo | `apps/<app>` |
+| `CA_DIFF_APP_ENV` | | The app's env file, from its folder, edited for each run | `.env` |
+| `CA_DIFF_ARCHIVES_DIR` | | Where the E2E writes the archives, from the app's folder | `cypress/downloads/chromatic-archives` |
+| `CA_DIFF_SCREENSHOTS_DIR` | | Cypress's screenshots, deleted after each run | `cypress/screenshots` |
+| `CA_DIFF_BUILD_CMD` | | Build command, run from the checkout. `{app}` and `{app_dir}` are replaced | `npm run build --prefix {app_dir}` |
+| `CA_DIFF_E2E_CMD` | | E2E command, run from the checkout | `npm run e2e --prefix {app_dir}` |
+| `CA_DIFF_SPEC_VAR` | | App env key that receives the spec | `CYPRESS_SPEC` |
+| `CA_DIFF_TAG_VAR` | | App env key that receives the tag | `CUCUMBER_TAG` |
+| `CA_DIFF_ENV_SET` | | Extra `KEY=value` pairs for the run, space-separated | |
+| `CA_DIFF_ENV_COPY` | | Extra `file:KEY` pairs: KEY takes its value from another env file of the app | |
+| `CA_DIFF_PORT_VAR` | | App env key with the port the E2E serves the build on | `PREVIEW_PORT` |
+| `CA_DIFF_PORT` | | That port when the key is not set | `3000` |
+
+### Versions and runs
+
+| Variable | Option | What it is | Default |
+| --- | --- | --- | --- |
+| `CA_DIFF_OLD` | `--old` | Old version: `local` or a ref | `main` |
+| `CA_DIFF_NEW` | `--new` | New version: `local` or a ref | `local` |
+| `CA_DIFF_SPEC` | `--spec`, 1st argument | E2E spec: a glob or comma-separated paths, from the app's folder | every spec |
+| `CA_DIFF_TAG` | `--tag`, 2nd argument | E2E tag. Empty leaves the app's own | |
+| `CA_DIFF_OUT` | `--out` | Runs, images and reports | `out/` next to `ca-diff` |
+| `CA_DIFF_KEEP` | `--no-keep` sets 0 | 1 keeps the worktrees for the next run, which then only resets them; 0 removes them at the end | `1` |
+| `CA_DIFF_REUSE_OLD` | `--reuse-old` sets 1 | 1 keeps an old run already in `CA_DIFF_OUT` instead of capturing it again. Only with the same spec and tag | `0` |
+| `CA_DIFF_SKIP_BUILD` | `--skip-build` sets 1 | 1 skips the build, when only scenarios or steps changed | `0` |
+| `CA_DIFF_WORKTREE_DIR` | | Folder of the worktrees, relative to the repo or absolute | `worktrees/` next to `ca-diff` |
+| `CA_DIFF_WORKTREE_PREFIX` | | Worktree and branch names: `<prefix>-old`, `<prefix>-new` | `ca-diff` |
+| `CA_DIFF_WORKTREE_SCRIPT` | | A repo script, called as `<script> new <branch>` and `<script> remove --force <branch>`, that makes worktrees in `CA_DIFF_WORKTREE_DIR` | |
+| `CA_DIFF_WORKTREE_SETUP` | | Without a script: the install run in a new worktree | `pnpm i --frozen-lockfile --prefer-offline` |
+| `CA_DIFF_ENV_FILE` | `--env-file` | Config file | `.env` next to `ca-diff` |
+
+### Rendering
+
+| Variable | What it is | Default |
+| --- | --- | --- |
+| `CA_DIFF_CHROME` | Chrome executable | `/Applications/Google Chrome.app/…` |
+| `CA_DIFF_VIEWPORT` | Screenshot size | `1920x1080` |
+| `CA_DIFF_JPEG_QUALITY` | JPEG quality, 1–100 | `90` |
+| `CA_DIFF_SETTLE_MS` | Wait after a snapshot loads, before the screenshot | `1000` |
+
+## Use
+
+### Compare two versions
+
+`compare` is the default command: it captures the old and the new version, renders both and compares them.
+
+```sh
+# The current checkout (with uncommitted changes) against main
+ca-diff "cypress/features/settings/*.feature"
+
+# Only the uncommitted changes: the last commit against the checkout
+ca-diff --old HEAD "cypress/features/settings/*.feature"
+
+# Two branches, with shell variables
+CA_DIFF_NEW=feature/new-header CA_DIFF_OLD=main ca-diff
+
+# The new side failed? Capture only the new side again
+ca-diff --reuse-old "cypress/features/settings/*.feature"
+```
+
+The output lists each snapshot as `same` or with the number of differing pixels, and ends with the report's path:
+
+```
+Settings_page: same
+Settings_page_Edit_dialog: 5321 pixels differ
+...
+1 of 7 differ. Report: /path/to/ca-diff/out/old-main-vs-new-local/report.html
+```
+
+Open `report.html` in a browser. For each snapshot that changed, it shows A, B and a map with the changed pixels in red over a greyed A.
+
+### Other commands
+
+| Command | What it does |
+| --- | --- |
+| `ca-diff capture <name> [ref]` | Captures one version (default: `local`) as run `<name>`, with its JPEGs |
+| `ca-diff render <run>` | Renders a run's archives to JPEGs |
+| `ca-diff diff <runA> <runB> [filter]` | Compares two runs already captured; the filter keeps the snapshots whose name contains it |
+| `ca-diff remove-worktrees` | Removes the `<prefix>-old` and `<prefix>-new` worktrees and their branches |
+| `ca-diff config` | Prints the resolved configuration |
+
+A run is a name under `CA_DIFF_OUT` or a path. `compare` names its runs `old-<ref>` and `new-<ref>`.
+
+## What is in `out/`
+
+```
+out/
+  old-main/
+    archive/            Chromatic archives (JSON) from the E2E
+    images/*.jpg        one image per snapshot
+    .png/               lossless copies, read by the comparison
+  new-local/            the same for the other run
+  old-main-vs-new-local/
+    report.html
+    <snapshot>/a.jpg, b.jpg, diff.jpg
+  <run>-build.log, <run>-e2e.log, worktree-<side>.log
+```
+
+## What it changes in the repo
+
+- During a capture, the app env file gets the run's spec and tag, `CA_DIFF_ENV_SET` and `CA_DIFF_ENV_COPY`. The original comes back at the end, even after an error or Ctrl-C.
+- Cypress's screenshots are deleted after each capture.
+- For refs, the `<prefix>-old` and `<prefix>-new` worktrees and the branches of the same name. They stay by default; `ca-diff remove-worktrees` removes them.
+
+## Run only some scenarios
+
+A full run takes a while. To look at a few scenarios:
+
+1. Add a tag such as `@focus` to the scenarios, keeping the existing ones.
+2. Run with that tag and the specs:
+
+   ```sh
+   ca-diff --tag @focus "cypress/features/settings/*.feature"
+   ```
+
+3. Remove the tags at the end.
+
+The tags must be in both versions. For an old ref, that means a commit that has them, so with tags you usually compare `--old HEAD` against `local`.
+
+## Tell a change from noise
+
+A difference can be rendering noise: an animation frame, a skeleton, or a font that had not loaded yet. To find out:
+
+1. Capture the same version twice: `ca-diff capture a` and `ca-diff capture b`.
+2. Compare them with `ca-diff diff a b`. Whatever shows up there is noise.
+3. A difference between the old and the new version that does not show up between `a` and `b` comes from the change.
+
+A few scattered pixels are usually antialiasing. A whole area in red on the map is usually a real change or a different state (loading, animation). A higher `CA_DIFF_SETTLE_MS` gives slow states more time.
+
+## Limitations
+
+- The screenshot is taken from the archive's Storybook, not by Chromatic. Fonts, window size and browser can differ slightly from what Chromatic shows. Use `ca-diff` to learn **whether** and **where** something changed; your Chromatic build is still the final check.
+- It covers one app at a time.
+- Failing scenarios write no snapshot. `ca-diff` warns when the E2E ends with failures: check the log before you trust the comparison.
+- The first run with a ref installs the dependencies in its worktree, which takes a few minutes. The sides run one after the other, on the port from each checkout's env file.
+- It uses `sed -i ''` and `lsof`, so it runs on macOS.
