@@ -12,7 +12,11 @@
 #                            compare two runs already captured
 #   open [name]              open a comparison (default: the latest) or a run
 #   remove-worktrees         remove the <prefix>-old and <prefix>-new worktrees
-#   config                   print the resolved configuration
+#   config                   print the config file and the resolved values
+#   config set <KEY> <value> save a value in the config file (KEY: OLD or CA_DIFF_OLD)
+#   config unset <KEY>       remove a value from the config file
+#   config init [file]       create the config file from .env.sample, or [file]
+#   config edit | path       open the config file in $EDITOR, or print its path
 #
 # Options (each one sets the CA_DIFF_* variable in brackets):
 #   --repo <path>        repo to test                          [CA_DIFF_REPO]
@@ -30,10 +34,12 @@
 #   --open <report|file> at the end, open the report in the     [CA_DIFF_OPEN]
 #                        browser, or its folder in Finder
 #   --no-open            open nothing at the end               [CA_DIFF_OPEN=0]
-#   --env-file <path>    config file (default: .env here)      [CA_DIFF_ENV_FILE]
+#   --env-file <path>    config file                           [CA_DIFF_ENV_FILE]
 #
 # Each value comes from the option, else from a variable set in the shell,
-# else from the .env file, else from the default. See .env.sample.
+# else from the config file, else from the default. See .env.sample.
+# The config file: --env-file, else ~/.config/ca-diff/.env, else .env next
+# to ca-diff (a clone).
 [ -z "${ZSH_VERSION:-}" ] && exec zsh "$0" "$@"
 set -u
 CA_DIFF_SELF=${0:A}
@@ -66,6 +72,7 @@ while [ $# -gt 0 ]; do
     --no-open) export CA_DIFF_OPEN=0; shift ;;
     --env-file) export CA_DIFF_ENV_FILE=${2:A}; shift 2 ;;
     -h|--help) usage; exit 0 ;;
+    --) shift; POSITIONAL+=("$@"); break ;;
     -*) echo "unknown option: $1"; usage; exit 2 ;;
     *)
       if [ -z "$COMMAND" ] && [ ${#POSITIONAL} -eq 0 ] && (( ${COMMANDS[(Ie)$1]} )); then
@@ -82,7 +89,7 @@ source $CA_DIFF_HOME/lib/config.zsh
 source $CA_DIFF_HOME/lib/worktree.zsh
 source $CA_DIFF_HOME/lib/capture.zsh
 
-if [ -z "$CA_DIFF_REPO" ] || [ ! -e "$CA_DIFF_REPO/.git" ]; then
+if [[ $COMMAND != (config|open) ]] && { [ -z "$CA_DIFF_REPO" ] || [ ! -e "$CA_DIFF_REPO/.git" ]; }; then
   echo "No repo to test: set CA_DIFF_REPO in .env, export it, or pass --repo <path>."
   exit 1
 fi
@@ -140,7 +147,35 @@ compare_runs() {
 
 case $COMMAND in
   config)
-    ca_diff_print_config
+    case ${POSITIONAL[1]:-show} in
+      show) ca_diff_print_config ;;
+      path) echo $CA_DIFF_ENV_FILE ;;
+      edit)
+        [ -f $CA_DIFF_ENV_FILE ] || { mkdir -p ${CA_DIFF_ENV_FILE:h}; cp $CA_DIFF_HOME/.env.sample $CA_DIFF_ENV_FILE; }
+        ${=${VISUAL:-${EDITOR:-vi}}} $CA_DIFF_ENV_FILE ;;
+      init)
+        from=${POSITIONAL[2]:-$CA_DIFF_HOME/.env.sample}
+        [ -f $from ] || { echo "Not found: $from"; exit 1; }
+        [ -f $CA_DIFF_ENV_FILE ] && { echo "$CA_DIFF_ENV_FILE exists: edit it, or use config set."; exit 1; }
+        mkdir -p ${CA_DIFF_ENV_FILE:h}
+        cp $from $CA_DIFF_ENV_FILE
+        echo "Created $CA_DIFF_ENV_FILE from $from" ;;
+      set|unset)
+        [ ${#POSITIONAL} -ge 2 ] || { usage; exit 2; }
+        [ $POSITIONAL[1] = set ] && [ ${#POSITIONAL} -lt 3 ] && { usage; exit 2; }
+        key=$(ca_diff_key $POSITIONAL[2]) || exit 1
+        if [ $POSITIONAL[1] = set ]; then
+          ca_diff_config_write $key "${(j: :)POSITIONAL[3,-1]}"
+          echo "$key=\"${(j: :)POSITIONAL[3,-1]}\" in $CA_DIFF_ENV_FILE"
+        else
+          ca_diff_config_write $key
+          echo "$key removed from $CA_DIFF_ENV_FILE"
+        fi
+        (( ${CA_DIFF_FROM_SHELL[(Ie)$key]} )) &&
+          echo "Note: $key is also set in your shell, which wins over the file (unset $key)."
+        true ;;
+      *) usage; exit 2 ;;
+    esac
     ;;
 
   remove-worktrees)

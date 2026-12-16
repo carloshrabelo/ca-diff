@@ -1,11 +1,16 @@
 # Resolves ca-diff's configuration. Each CA_DIFF_* value comes from, in order:
 #   1. a command-line option (ca-diff sets the variable before sourcing this)
 #   2. a variable already set in the shell (export CA_DIFF_OLD=… in zsh)
-#   3. the .env file (CA_DIFF_ENV_FILE, default: .env next to ca-diff)
+#   3. the config file (see below)
 #   4. the defaults below
+#
+# The config file is --env-file or CA_DIFF_ENV_FILE, else the user's file
+# ~/.config/ca-diff/.env (kept across npm installs and updates), else .env
+# next to ca-diff (a clone). ca-diff config set writes to the same file.
 
 # Sets each CA_DIFF_* key of an env file that is not set yet
 ca_diff_load_env() {
+  setopt localoptions extendedglob
   local file=$1 line key val
   [ -f "$file" ] || return 0
   while IFS= read -r line || [ -n "$line" ]; do
@@ -24,7 +29,24 @@ ca_diff_load_env() {
   done < "$file"
 }
 
-ca_diff_load_env "${CA_DIFF_ENV_FILE:-$CA_DIFF_HOME/.env}"
+CA_DIFF_USER_ENV=${XDG_CONFIG_HOME:-$HOME/.config}/ca-diff/.env
+if [ -z "${CA_DIFF_ENV_FILE:-}" ]; then
+  if [ ! -f $CA_DIFF_USER_ENV ] && [ -f $CA_DIFF_HOME/.env ]; then
+    CA_DIFF_ENV_FILE=$CA_DIFF_HOME/.env
+  else
+    CA_DIFF_ENV_FILE=$CA_DIFF_USER_ENV
+  fi
+fi
+# Where runs and worktrees go by default: next to ca-diff in a clone, or the
+# user's data folder when npm installed it (not inside node_modules)
+if [[ $CA_DIFF_HOME == */node_modules/* ]]; then
+  CA_DIFF_DATA=${XDG_DATA_HOME:-$HOME/.local/share}/ca-diff
+else
+  CA_DIFF_DATA=$CA_DIFF_HOME
+fi
+# Values set in the shell before the file is read (config set warns about them)
+CA_DIFF_FROM_SHELL=(${(k)parameters[(I)CA_DIFF_*]})
+ca_diff_load_env $CA_DIFF_ENV_FILE
 
 CA_DIFF_KEYS=(
   REPO APP APP_DIR APP_ENV ARCHIVES_DIR SCREENSHOTS_DIR BUILD_CMD E2E_CMD
@@ -56,11 +78,11 @@ CA_DIFF_KEYS=(
 : ${CA_DIFF_PORT:=3000}
 # Worktrees for refs
 : ${CA_DIFF_WORKTREE_SCRIPT:=}
-: ${CA_DIFF_WORKTREE_DIR:=$CA_DIFF_HOME/worktrees}
+: ${CA_DIFF_WORKTREE_DIR:=$CA_DIFF_DATA/worktrees}
 : ${CA_DIFF_WORKTREE_PREFIX:=ca-diff}
 : ${CA_DIFF_WORKTREE_SETUP:=pnpm i --frozen-lockfile --prefer-offline}
 # Runs
-: ${CA_DIFF_OUT:=$CA_DIFF_HOME/out}
+: ${CA_DIFF_OUT:=$CA_DIFF_DATA/out}
 : ${CA_DIFF_OLD:=main}
 : ${CA_DIFF_NEW:=local}
 : ${CA_DIFF_SPEC:=}
@@ -81,6 +103,8 @@ unset _key
 
 ca_diff_print_config() {
   local key
+  echo "# config file: $CA_DIFF_ENV_FILE$([ -f $CA_DIFF_ENV_FILE ] || echo ' (not created yet)')"
+  echo "# change a value: ca-diff config set <KEY> <value>"
   for key in $CA_DIFF_KEYS; do
     printf 'CA_DIFF_%-16s %s\n' $key "${(P)${:-CA_DIFF_$key}}"
   done
@@ -91,4 +115,32 @@ ca_diff_cmd() {
   local cmd=$1
   cmd=${cmd//\{app_dir\}/$CA_DIFF_APP_DIR}
   echo ${cmd//\{app\}/$CA_DIFF_APP}
+}
+
+# CA_DIFF_<KEY> from KEY, key or CA_DIFF_KEY; fails for an unknown key
+ca_diff_key() {
+  local key=${(U)1}
+  key=${key#CA_DIFF_}
+  (( ${CA_DIFF_KEYS[(Ie)$key]} )) || { echo "Unknown key: $1 (ca-diff config lists them)" >&2; return 1; }
+  echo CA_DIFF_$key
+}
+
+# ca_diff_config_write <key> [value]: sets the key in the config file, or
+# removes it with no value. Other lines and comments stay as they are.
+ca_diff_config_write() {
+  setopt localoptions extendedglob
+  local key=$1 line found=0 out=()
+  local -a lines
+  mkdir -p ${CA_DIFF_ENV_FILE:h}
+  [ -f $CA_DIFF_ENV_FILE ] && lines=("${(@f)$(<$CA_DIFF_ENV_FILE)}")
+  for line in "${lines[@]}"; do
+    if [[ $line == (export )#$key=* ]]; then
+      found=1
+      (( $# > 1 )) && out+="$key=\"$2\""
+    else
+      out+=$line
+    fi
+  done
+  (( $# > 1 && ! found )) && out+="$key=\"$2\""
+  print -rl -- "${out[@]}" > $CA_DIFF_ENV_FILE
 }

@@ -41,7 +41,15 @@ A versão antiga e a nova rodam, cada uma, num checkout próprio:
 
    Não há nada para instalar: o `npm link` só cria o comando. Um `git pull` atualiza. Sem npm, crie o link à mão: `ln -s "$PWD/ca-diff" ~/.local/bin/ca-diff`.
 
-2. Copie o `.env.sample` para `.env` e defina pelo menos `CA_DIFF_REPO` e `CA_DIFF_APP`, e depois os comandos e as chaves de env que o seu app usa. O `.env` não é commitado.
+2. Crie o seu arquivo de configuração e defina pelo menos `CA_DIFF_REPO` e `CA_DIFF_APP`, e depois os comandos e as chaves de env que o seu app usa:
+
+   ```sh
+   ca-diff config init                  # a partir do .env.sample, ou: ca-diff config init <arquivo do time>
+   ca-diff config set REPO ~/code/meu-app
+   ca-diff config set APP web
+   ca-diff config edit                  # o resto, no $EDITOR
+   ```
+
 3. Confira o resultado com `ca-diff config`.
 
 Você precisa de:
@@ -56,10 +64,21 @@ Cada configuração é uma variável `CA_DIFF_*`. Cada uma vem, nesta ordem:
 
 1. do parâmetro da linha de comando;
 2. de uma variável já definida no shell: `export CA_DIFF_OLD=feature/header`, ou `CA_DIFF_OLD=… ca-diff`;
-3. do arquivo `.env` ao lado do `ca-diff`, ou do passado com `--env-file`;
+3. do arquivo de configuração;
 4. do valor padrão.
 
-O `ca-diff config` mostra os valores resolvidos. O `.env.sample` descreve todas as chaves.
+O arquivo de configuração é o passado com `--env-file` (ou `CA_DIFF_ENV_FILE`); senão, `~/.config/ca-diff/.env`; senão, o `.env` ao lado do `ca-diff` num clone. O de `~/.config` continua entre instalações e atualizações via npm, e deixa as variáveis fora do seu shell.
+
+| Comando | O que faz |
+| --- | --- |
+| `ca-diff config` | Mostra o arquivo de configuração e os valores resolvidos |
+| `ca-diff config set <CHAVE> <valor>` | Grava um valor no arquivo de configuração. A chave pode ser `OLD` ou `CA_DIFF_OLD`; um valor que começa com `-` vai depois de `--` |
+| `ca-diff config unset <CHAVE>` | Remove um valor do arquivo de configuração |
+| `ca-diff config init [arquivo]` | Cria o arquivo de configuração a partir do `.env.sample`, ou de um arquivo que o seu time compartilha |
+| `ca-diff config edit` | Abre o arquivo de configuração no `$EDITOR` |
+| `ca-diff config path` | Mostra o caminho do arquivo de configuração |
+
+O `.env.sample` descreve todas as chaves.
 
 ### Repo e app
 
@@ -89,17 +108,17 @@ O `ca-diff config` mostra os valores resolvidos. O `.env.sample` descreve todas 
 | `CA_DIFF_NEW` | `--new` | Versão nova: `local` ou uma ref | `local` |
 | `CA_DIFF_SPEC` | `--spec`, 1º argumento | Spec do E2E: um glob ou caminhos separados por vírgula, a partir da pasta do app | todos os specs |
 | `CA_DIFF_TAG` | `--tag`, 2º argumento | Tag do E2E. Vazia mantém a do próprio app | |
-| `CA_DIFF_OUT` | `--out` | Rodadas, imagens e relatórios | `out/` ao lado do `ca-diff` |
+| `CA_DIFF_OUT` | `--out` | Rodadas, imagens e relatórios | `out/` ao lado do `ca-diff`; instalado via npm, `~/.local/share/ca-diff/out` |
 | `CA_DIFF_KEEP` | `--no-keep` define 0 | 1 mantém os worktrees para a próxima rodada, que só faz um `reset`; 0 remove no fim | `1` |
 | `CA_DIFF_REUSE_OLD` | `--reuse-old` define 1 | 1 reaproveita uma rodada antiga que já está em `CA_DIFF_OUT`, sem capturar de novo. Só com o mesmo spec e a mesma tag | `0` |
 | `CA_DIFF_SKIP_BUILD` | `--skip-build` define 1 | 1 pula o build, quando só os cenários ou os passos mudaram | `0` |
 | `CA_DIFF_PARALLEL` | `--parallel` define 1, `--no-parallel` 0 | 1 captura as duas versões ao mesmo tempo, cada uma na sua porta. Mais rápido, mas dois builds e dois E2E dividem a máquina | `0` |
 | `CA_DIFF_OPEN` | `--open <modo>`, `--no-open` define 0 | No fim (macOS): `report` abre o relatório no navegador padrão, `file` abre a pasta no Finder, `0` não abre nada | `report` |
-| `CA_DIFF_WORKTREE_DIR` | | Pasta dos worktrees, relativa ao repo ou absoluta | `worktrees/` ao lado do `ca-diff` |
+| `CA_DIFF_WORKTREE_DIR` | | Pasta dos worktrees, relativa ao repo ou absoluta | `worktrees/` ao lado do `ca-diff`; instalado via npm, `~/.local/share/ca-diff/worktrees` |
 | `CA_DIFF_WORKTREE_PREFIX` | | Nome dos worktrees e branches: `<prefixo>-old`, `<prefixo>-new` | `ca-diff` |
 | `CA_DIFF_WORKTREE_SCRIPT` | | Um script do repo, chamado como `<script> new <branch>` e `<script> remove --force <branch>`, que cria os worktrees em `CA_DIFF_WORKTREE_DIR` | |
 | `CA_DIFF_WORKTREE_SETUP` | | Sem script: a instalação rodada num worktree novo | `pnpm i --frozen-lockfile --prefer-offline` |
-| `CA_DIFF_ENV_FILE` | `--env-file` | Arquivo de configuração | `.env` ao lado do `ca-diff` |
+| `CA_DIFF_ENV_FILE` | `--env-file` | Arquivo de configuração | `~/.config/ca-diff/.env`; senão, `.env` ao lado do `ca-diff` |
 
 ### Renderização
 
@@ -150,7 +169,7 @@ Abra o `report.html` no navegador. Para cada snapshot que mudou, ele mostra A, B
 | `ca-diff diff <A> <B> [filtro]` | Compara duas rodadas já capturadas; o filtro mantém os snapshots cujo nome o contém |
 | `ca-diff open [nome]` | Abre uma comparação (sem nome, a mais recente) como o `CA_DIFF_OPEN` diz, ou a pasta de uma rodada. O relatório e a pasta mostrados no fim também são links `file://`: Cmd-clique neles no Terminal ou no iTerm |
 | `ca-diff remove-worktrees` | Remove os worktrees `<prefixo>-old` e `<prefixo>-new` e as branches deles |
-| `ca-diff config` | Mostra a configuração resolvida |
+| `ca-diff config …` | Veja [Configuração](#configuração) |
 
 Uma rodada é um nome em `CA_DIFF_OUT` ou um caminho. O `compare` nomeia as rodadas `old-<ref>` e `new-<ref>`.
 
