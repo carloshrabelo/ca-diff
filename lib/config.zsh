@@ -53,7 +53,7 @@ CA_DIFF_KEYS=(
   SPEC_VAR TAG_VAR ENV_SET ENV_COPY PORT_VAR PORT PORT_SET
   WORKTREE_SCRIPT WORKTREE_DIR WORKTREE_PREFIX WORKTREE_SETUP
   OUT MAX_AGE_DAYS OLD NEW SPEC TAG KEEP REUSE_OLD SKIP_BUILD CACHE OPEN PARALLEL
-  CHROME VIEWPORT JPEG_QUALITY SETTLE_MS REPORT_CSS COLORS
+  CHROME VIEWPORT JPEG_QUALITY SETTLE_MS REPORT_CSS REPORT_THEME COLORS
 )
 
 # The repo to test: default, the git checkout ca-diff is run from
@@ -103,6 +103,8 @@ CA_DIFF_KEYS=(
 : ${CA_DIFF_SETTLE_MS:=1000}
 # A stylesheet for report.html, after its own: a file (inlined) or a URL
 : ${CA_DIFF_REPORT_CSS:=}
+# The theme report.html opens with: original, or a file in lib/report/themes/
+: ${CA_DIFF_REPORT_THEME:=original}
 # Colour per role, "old=36:new=33" (see lib/ui.zsh)
 : ${CA_DIFF_COLORS:=}
 export CA_DIFF_COLORS

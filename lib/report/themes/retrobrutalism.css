@@ -1,0 +1,222 @@
+/* Theme: retrobrutalism: neobrutalism with retroui.io's pixel font (Pixelify
+   Sans) and page (a faint grid), in the design system's colours. Only what
+   changes on top of report.css; it follows the system's light or dark theme. */
+:root {
+  color-scheme: light dark;
+  /* After neobrutalism.com with a pixel font, in the design system's colours */
+  --bg: #ffffff;
+  --grid: rgb(80 93 109 / .08);
+  --surface: #ffffff;
+  --surface-muted: #e7f2f8;
+  --selected: #c7dff0;
+  --border: #21262d;
+  --fg: #21262d;
+  --fg-muted: #505d6d;
+  --heading: #21262d;
+  --brand: #005e98;
+  --brand-fg: #ffffff;
+  --brand-shadow: #21262d;
+  --brand-ink: #005e98;
+  --focus: #21262d;
+  --changed: #d82f24;
+  --changed-fg: #ffffff;
+  --accent: #0170ba;
+  --new: #5bc9a4;
+  --new-fg: #21262d;
+  --neutral: #e7eaf0;
+  --neutral-fg: #21262d;
+  --shadow-color: #21262d;
+  --radius: 0px;
+  --shadow: 4px 4px 0 0 var(--shadow-color);
+  --shadow-sm: 2px 2px 0 0 var(--shadow-color);
+  --shadow-lg: 6px 6px 0 0 var(--shadow-color);
+  /* Buttons in the design system's variants: primary, secondary, tertiary */
+  --button-primary: #005e98;
+  --button-primary-hover: #004a76;
+  --button-primary-fg: #ffffff;
+  --button-secondary: #c7dff0;
+  --button-secondary-hover: #93c3e1;
+  --button-secondary-fg: #005e98;
+  --button-tertiary-hover: #c7dff0;
+  --button-tertiary-fg: #005e98;
+  --gap: 16px;
+  --font: 'Pixelify Sans Variable', 'Pixelify Sans', ui-monospace, monospace;
+  --font-display: var(--font);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #21262d;
+    --surface: #39424d;
+    --surface-muted: #505d6d;
+    --selected: #003756;
+    --border: #687789;
+    --fg: #f6f7f9;
+    --fg-muted: #bec6d1;
+    --heading: #f6f7f9;
+    --brand: #0170ba;
+    --brand-ink: #93c3e1;
+    --focus: #5ea4d4;
+    --changed: #f85a4b;
+    --changed-fg: #21262d;
+    --neutral: #505d6d;
+    --neutral-fg: #f6f7f9;
+    --shadow-color: #000000;
+    --button-primary: #0170ba;
+    --button-primary-hover: #005e98;
+    --button-secondary: #003756;
+    --button-secondary-hover: #004a76;
+    --button-secondary-fg: #c7dff0;
+    --button-tertiary-hover: #003756;
+    --button-tertiary-fg: #93c3e1;
+    --grid: rgb(246 247 249 / .05);
+  }
+}
+
+/* Weights: body text 500, titles 700 */
+body { font-weight: 500; }
+h1, h2 { font-weight: 700; }
+
+/* neobrutalism.com: flat boxes with a black border and a hard shadow, square-ish
+   corners, the chosen option in solid brand colour */
+header { border-bottom: 2px solid var(--border); }
+.segmented,
+.card {
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.card-head { border-radius: var(--radius) var(--radius) 0 0; }
+.segmented .pill,
+.segmented .option,
+.segmented label,
+.seg-button { border-radius: var(--radius); }
+.segmented .pill { background: var(--brand); box-shadow: inset 0 0 0 2px var(--border); }
+.segmented:not(.ready) .option:has(:checked) { background: var(--brand); box-shadow: inset 0 0 0 2px var(--border); }
+.segmented .option:has(:checked) :is(label, .inner) { color: var(--brand-fg); }
+.seg-button[aria-pressed="true"] { background: var(--selected); color: var(--fg); box-shadow: inset 0 0 0 2px var(--border); }
+.seg-button.primary { color: var(--fg); }
+.seg-button.primary[aria-pressed="true"] { background: var(--brand); color: var(--brand-fg); }
+.segmented .inner {
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow-sm);
+  transition: translate .1s, box-shadow .1s, background-color .15s;
+}
+.segmented .option:has(:checked) .inner { border-color: var(--border); color: var(--fg); }
+.segmented .inner:active { translate: 2px 2px; box-shadow: none; }
+.chip {
+  height: 26px;
+  padding: 0 10px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: none;
+}
+.chip:is(.new, .changed, .latest) { box-shadow: none; }
+.chip.latest { background: var(--surface); color: var(--button-tertiary-fg); }
+/* The refs in the tertiary button's colours: blue text on its hover fill */
+.ref { background: var(--button-tertiary-hover); color: var(--button-tertiary-fg); }
+.ref { border-radius: var(--radius); }
+figure a,
+img,
+.swipe-box { border-radius: var(--radius); }
+.swipe-box { box-shadow: var(--shadow); }
+.swipe-handle { background: var(--border); box-shadow: 0 0 0 1px #fff; }
+.swipe-handle::after {
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.lens { border: 3px solid var(--border); box-shadow: var(--shadow); }
+
+/* neobrutalism.com's Button, in the design system's button colours: a 2px
+   border and a 4px shadow at rest; on hover it rises 2px out of the page, its
+   shadow grows to 6px and its colour deepens; pressed, it sinks 4px and the
+   shadow goes. Every option and toggle of the header is one, side by side
+   without a frame: the chosen view and Diff on are primary, Focus and Party
+   on are secondary, the rest tertiary. */
+.segmented {
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+.segmented .pill { display: none; }
+.diff-group .tool { margin-right: 8px; }
+.segmented .option,
+.seg-button {
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: translate .2s, box-shadow .2s, background-color .2s, color .2s;
+}
+.seg-button { height: 44px; }
+.segmented label { height: 40px; }
+.seg-button,
+.seg-button.primary,
+.segmented label { color: var(--button-tertiary-fg); }
+.seg-button[aria-pressed="true"] { background: var(--button-secondary); color: var(--button-secondary-fg); box-shadow: var(--shadow); }
+.segmented .option:has(:checked),
+.segmented:not(.ready) .option:has(:checked),
+.seg-button.primary[aria-pressed="true"] { background: var(--button-primary); box-shadow: var(--shadow); }
+.segmented .option:has(:checked) :is(label, .x),
+.seg-button.primary[aria-pressed="true"] { color: var(--button-primary-fg); }
+.segmented .inner { color: var(--button-tertiary-fg); transition: translate .2s, box-shadow .2s, background-color .2s; }
+.segmented .option:has(:checked) .inner { color: var(--button-tertiary-fg); }
+@media (hover: hover) {
+  .seg-button:hover,
+  .segmented .option:not(:has(.inner:hover)):hover {
+    translate: -2px -2px;
+    box-shadow: var(--shadow-lg);
+    background: var(--button-tertiary-hover);
+  }
+  .segmented .option:not(:has(:checked)):hover label { color: var(--button-tertiary-fg); }
+  .seg-button[aria-pressed="true"]:hover { background: var(--button-secondary-hover); box-shadow: var(--shadow-lg); }
+  .seg-button.primary[aria-pressed="true"]:hover,
+  .segmented .option:has(:checked):not(:has(.inner:hover)):hover { background: var(--button-primary-hover); box-shadow: var(--shadow-lg); }
+  .segmented .option:not(:has(:checked)):has(.inner:hover) { background: var(--surface); }
+  .segmented .inner:hover { translate: -2px -2px; box-shadow: var(--shadow); background: var(--button-tertiary-hover); }
+}
+.seg-button:active,
+.segmented .option:not(:has(.inner:active)):active,
+.segmented .inner:active {
+  translate: 4px 4px;
+  box-shadow: none;
+}
+.segmented .inner:active { translate: 2px 2px; }
+/* Folded away while the diff maps are off: no border or shadow left behind */
+body:not(.show-diff) .diff-group .tool { border-width: 0; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  .seg-button,
+  .segmented .option,
+  .segmented .inner { transition: none; }
+}
+
+/* retroui.io's page: a faint 24px grid on the background */
+body {
+  background-image: linear-gradient(90deg, var(--grid) 1px, transparent 0), linear-gradient(var(--grid) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* The theme switcher as one of this theme's buttons */
+.fab {
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--button-primary);
+  color: var(--button-primary-fg);
+  box-shadow: var(--shadow);
+  transition: translate .2s, box-shadow .2s, background-color .2s;
+}
+@media (hover: hover) {
+  .fab:hover { translate: -2px -2px; box-shadow: var(--shadow-lg); background: var(--button-primary-hover); }
+}
+.fab:active { translate: 4px 4px; box-shadow: none; }
+.theme-menu { border: 2px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.theme-menu button { border-radius: var(--radius); }
+.theme-menu button:hover { background: var(--button-tertiary-hover); }
+.theme-menu [aria-checked="true"] { background: var(--button-secondary); color: var(--button-secondary-fg); }
+.swatch { border-radius: var(--radius); }

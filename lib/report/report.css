@@ -334,6 +334,66 @@ body.focus.show-diff[data-axis="v"] .swipe-box.near-handle { cursor: ns-resize; 
 .lens .lens-under { filter: brightness(0) invert(1) drop-shadow(0 0 2px #ffffff80) drop-shadow(0 0 6px #ffffff); }
 .lens:not(.on-b) .lens-marks { display: none; }
 
+/* The theme switcher: a round button at the bottom right (the FAB) and its
+   menu, one item per theme with a swatch of its page, brand and border colours
+   and its name in its font */
+.theme-fab { position: fixed; right: 24px; bottom: 24px; z-index: 3; }
+.fab {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 2px solid var(--brand-shadow);
+  border-bottom-width: 4px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--brand-fg);
+  box-shadow: 0 4px 12px rgb(0 0 0 / .2);
+  cursor: pointer;
+  transition: translate .1s, border-bottom-width .1s;
+}
+.fab .icon { width: 26px; height: 26px; }
+.fab:active { translate: 0 2px; border-bottom-width: 2px; }
+.theme-menu {
+  position: fixed;
+  inset: auto 24px 96px auto;
+  min-width: 220px;
+  margin: 0;
+  padding: 6px;
+  border: 2px solid var(--border);
+  border-bottom-width: 4px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / .18);
+}
+.theme-menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--fg);
+  font: 600 15px/1.2 var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+.theme-menu button:hover { background: var(--surface-muted); }
+.theme-menu [aria-checked="true"] { background: var(--selected); color: var(--brand-ink); }
+.swatch {
+  flex-shrink: 0;
+  width: 40px;
+  height: 20px;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--a) 0 34%, var(--b) 0 67%, var(--c) 0);
+}
+@media print { .theme-fab { display: none; } }
+
 /* Party: the changed pixels swing to the opposite hue and fade a little; each
    card starts at another point */
 @keyframes party-hue {
