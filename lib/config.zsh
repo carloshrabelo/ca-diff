@@ -103,8 +103,8 @@ CA_DIFF_KEYS=(
 : ${CA_DIFF_SETTLE_MS:=1000}
 # A stylesheet for report.html, after its own: a file (inlined) or a URL
 : ${CA_DIFF_REPORT_CSS:=}
-# The theme report.html opens with: original, or a file in lib/report/themes/
-: ${CA_DIFF_REPORT_THEME:=original}
+# The theme report.html opens with: mochi, or a file in lib/report/themes/
+: ${CA_DIFF_REPORT_THEME:=mochi}
 # The colours report.html opens with: a file in lib/report/palettes/
 : ${CA_DIFF_REPORT_PALETTE:=blue}
 # Colour per role, "old=36:new=33" (see lib/ui.zsh)

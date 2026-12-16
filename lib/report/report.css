@@ -1,4 +1,4 @@
-/* report.html's look. Cards with a 2px border and a thicker 4px base, rounded
+/* report.html's look, the mochi theme. Cards with a 2px border and a thicker 4px base, rounded
    corners, Fredoka for titles and Nunito for text, in the colours of a
    palette (palettes/); CA_DIFF_REPORT_CSS can change any variable. */
 :root {
