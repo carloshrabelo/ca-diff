@@ -45,6 +45,7 @@ set -u
 CA_DIFF_SELF=${0:A}
 CA_DIFF_HOME=${CA_DIFF_SELF:h}
 export CA_DIFF_HOME
+source $CA_DIFF_HOME/lib/ui.zsh
 
 usage() { sed -n '2,/^\[ -z/p' $CA_DIFF_SELF | sed '$d; s/^# \{0,1\}//'; }
 
@@ -73,7 +74,7 @@ while [ $# -gt 0 ]; do
     --env-file) export CA_DIFF_ENV_FILE=${2:A}; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     --) shift; POSITIONAL+=("$@"); break ;;
-    -*) echo "unknown option: $1"; usage; exit 2 ;;
+    -*) ca_diff_say "" fail "unknown option: $1"; usage; exit 2 ;;
     *)
       if [ -z "$COMMAND" ] && [ ${#POSITIONAL} -eq 0 ] && (( ${COMMANDS[(Ie)$1]} )); then
         COMMAND=$1
@@ -90,11 +91,11 @@ source $CA_DIFF_HOME/lib/worktree.zsh
 source $CA_DIFF_HOME/lib/capture.zsh
 
 if [[ $COMMAND != (config|open) ]] && { [ -z "$CA_DIFF_REPO" ] || [ ! -e "$CA_DIFF_REPO/.git" ]; }; then
-  echo "No repo to test: set CA_DIFF_REPO in .env, export it, or pass --repo <path>."
+  ca_diff_say "" fail "No repo to test: ca-diff config set REPO <path>, or pass --repo <path>."
   exit 1
 fi
 if [ -z "$CA_DIFF_APP" ] && [[ $COMMAND == (compare|capture) ]]; then
-  echo "No app: set CA_DIFF_APP in .env, export it, or pass --app <name>."
+  ca_diff_say "" fail "No app: ca-diff config set APP <name>, or pass --app <name>."
   exit 1
 fi
 
@@ -110,7 +111,7 @@ open_result() {
     file) open $dir ;;
     report)
       if [ -f $dir/report.html ]; then open $dir/report.html; else open $dir; fi ;;
-    *) echo "CA_DIFF_OPEN must be report, file or 0, not '$CA_DIFF_OPEN'"; return 1 ;;
+    *) ca_diff_say "" fail "CA_DIFF_OPEN must be report, file or 0, not '$CA_DIFF_OPEN'"; return 1 ;;
   esac
 }
 
@@ -120,7 +121,7 @@ lock_run() {
   local lock=$CA_DIFF_OUT/.lock pid
   mkdir -p $CA_DIFF_OUT
   if [ -f $lock ] && pid=$(<$lock) && [ "$pid" != $$ ] && kill -0 $pid 2>/dev/null; then
-    echo "Another ca-diff run (pid $pid) is using $CA_DIFF_OUT. Wait for it to end."
+    ca_diff_say "" fail "Another ca-diff run (pid $pid) is using $CA_DIFF_OUT. Wait for it to end."
     exit 1
   fi
   echo $$ > $lock
@@ -151,7 +152,7 @@ capture_parallel() {
     ca_diff_capture $runs[i] $dirs[i] $ports[i] &
     pids+=$!
   done
-  trap 'echo "Stopping the captures…"; kill_tree $pids; wait; ca_diff_restore_envs; exit 130' INT TERM
+  trap 'ca_diff_say "" warn "Stopping the captures…"; kill_tree $pids; wait; ca_diff_restore_envs; exit 130' INT TERM
   for pid in $pids; do
     wait $pid || rc=1
   done
@@ -175,24 +176,24 @@ case $COMMAND in
         ${=${VISUAL:-${EDITOR:-vi}}} $CA_DIFF_ENV_FILE ;;
       init)
         from=${POSITIONAL[2]:-$CA_DIFF_HOME/.env.sample}
-        [ -f $from ] || { echo "Not found: $from"; exit 1; }
-        [ -f $CA_DIFF_ENV_FILE ] && { echo "$CA_DIFF_ENV_FILE exists: edit it, or use config set."; exit 1; }
+        [ -f $from ] || { ca_diff_say "" fail "Not found: $from"; exit 1; }
+        [ -f $CA_DIFF_ENV_FILE ] && { ca_diff_say "" fail "$CA_DIFF_ENV_FILE exists: edit it, or use config set."; exit 1; }
         mkdir -p ${CA_DIFF_ENV_FILE:h}
         cp $from $CA_DIFF_ENV_FILE
-        echo "Created $CA_DIFF_ENV_FILE from $from" ;;
+        ca_diff_say "" ok "Created $CA_DIFF_ENV_FILE from $from" ;;
       set|unset)
         [ ${#POSITIONAL} -ge 2 ] || { usage; exit 2; }
         [ $POSITIONAL[1] = set ] && [ ${#POSITIONAL} -lt 3 ] && { usage; exit 2; }
         key=$(ca_diff_key $POSITIONAL[2]) || exit 1
         if [ $POSITIONAL[1] = set ]; then
           ca_diff_config_write $key "${(j: :)POSITIONAL[3,-1]}"
-          echo "$key=\"${(j: :)POSITIONAL[3,-1]}\" in $CA_DIFF_ENV_FILE"
+          ca_diff_say "" ok "$key=\"${(j: :)POSITIONAL[3,-1]}\" in $CA_DIFF_ENV_FILE"
         else
           ca_diff_config_write $key
-          echo "$key removed from $CA_DIFF_ENV_FILE"
+          ca_diff_say "" ok "$key removed from $CA_DIFF_ENV_FILE"
         fi
         (( ${CA_DIFF_FROM_SHELL[(Ie)$key]} )) &&
-          echo "Note: $key is also set in your shell, which wins over the file (unset $key)."
+          ca_diff_say "" warn "Note: $key is also set in your shell, which wins over the file (unset $key)."
         true ;;
       *) usage; exit 2 ;;
     esac
@@ -217,8 +218,8 @@ case $COMMAND in
     latest=($CA_DIFF_OUT/*-vs-*(N/om[1]))
     target=${POSITIONAL[1]:+$CA_DIFF_OUT/$POSITIONAL[1]}
     target=${target:-${latest[1]:-}}
-    [ -n "$target" ] || { echo "No comparison in $CA_DIFF_OUT yet."; exit 1; }
-    [ -d $target ] || { echo "Not found: $target"; ls $CA_DIFF_OUT 2>/dev/null; exit 1; }
+    [ -n "$target" ] || { ca_diff_say "" fail "No comparison in $CA_DIFF_OUT yet."; exit 1; }
+    [ -d $target ] || { ca_diff_say "" fail "Not found: $target"; ls $CA_DIFF_OUT 2>/dev/null; exit 1; }
     [ "$CA_DIFF_OPEN" = 0 ] && CA_DIFF_OPEN=report
     open_result $target
     ;;
@@ -238,7 +239,7 @@ case $COMMAND in
     [ ${#POSITIONAL} -ge 2 ] && export CA_DIFF_TAG=$POSITIONAL[2]
     lock_run
     trap on_exit EXIT
-    git -C $CA_DIFF_REPO fetch -q origin || { echo 'git fetch failed'; exit 1; }
+    git -C $CA_DIFF_REPO fetch -q origin || { ca_diff_say "" fail 'git fetch failed'; exit 1; }
 
     # A local side runs on the repo's own port: when ca-diff cannot move it,
     # check it before any worktree setup
@@ -253,7 +254,7 @@ case $COMMAND in
       ref=${(P)${:-CA_DIFF_${(U)side}}}
       run=$(label $side $ref)
       if [ $side = old ] && [ "$CA_DIFF_REUSE_OLD" = 1 ] && [ -d $CA_DIFF_OUT/$run/archive ]; then
-        echo "[old] reusing the capture in $CA_DIFF_OUT/$run"
+        ca_diff_say $run skip "reusing the capture in $CA_DIFF_OUT/$run (--reuse-old)"
         continue
       fi
       dir=$(ca_diff_checkout_for $ref $side) || exit 1
@@ -262,7 +263,7 @@ case $COMMAND in
     done
 
     if [ "$CA_DIFF_PARALLEL" = 1 ] && [ ${#runs} -gt 1 ]; then
-      echo "Capturing ${(j: and :)runs} in parallel"
+      ca_diff_say "" step "Capturing ${(j: and :)runs} in parallel"
       capture_parallel || exit 1
     else
       for i in {1..${#runs}}; do

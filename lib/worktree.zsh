@@ -35,21 +35,21 @@ ca_diff_worktree_create() {
 ca_diff_checkout_for() {
   local ref=$1 side=$2 sha wt branch=$CA_DIFF_WORKTREE_PREFIX-$2
   if [ $ref = local ]; then echo $CA_DIFF_REPO; return; fi
-  sha=$(ca_diff_resolve $ref) || { echo "unknown ref: $ref" >&2; return 1; }
+  sha=$(ca_diff_resolve $ref) || { ca_diff_say $side fail "unknown ref: $ref" >&2; return 1; }
   wt=$(ca_diff_worktree_path $side)
   if [ -d $wt ]; then
-    echo "[$side] reusing $wt" >&2
+    ca_diff_say $side info "reusing $wt" >&2
     git -C $wt reset -q --hard $sha || return 1
     (cd $wt && eval "$CA_DIFF_WORKTREE_SETUP" >/dev/null) || return 1
   else
     git -C $CA_DIFF_REPO branch -f $branch $sha >/dev/null
-    echo "[$side] creating a worktree for $ref (the install takes a few minutes)…" >&2
+    ca_diff_say $side step "creating a worktree for $ref (the install takes a few minutes)…" >&2
     mkdir -p $CA_DIFF_OUT
     ca_diff_worktree_create $side $wt > $CA_DIFF_OUT/worktree-$side.log 2>&1 ||
-      { echo "[$side] worktree setup failed: $CA_DIFF_OUT/worktree-$side.log" >&2; return 1; }
-    [ -d $wt ] || { echo "[$side] no worktree at $wt: check CA_DIFF_WORKTREE_DIR" >&2; return 1; }
+      { ca_diff_say $side fail "worktree setup failed: $CA_DIFF_OUT/worktree-$side.log" >&2; return 1; }
+    [ -d $wt ] || { ca_diff_say $side fail "no worktree at $wt: check CA_DIFF_WORKTREE_DIR" >&2; return 1; }
   fi
-  echo "[$side] $ref at $(git -C $wt rev-parse --short HEAD)" >&2
+  ca_diff_say $side info "$ref at $(git -C $wt rev-parse --short HEAD)" >&2
   echo $wt
 }
 
@@ -58,7 +58,7 @@ ca_diff_remove_worktrees() {
   for side in old new; do
     wt=$(ca_diff_worktree_path $side)
     [ -d $wt ] || continue
-    echo "[$side] removing $wt"
+    ca_diff_say $side info "removing $wt"
     if [ -n "$CA_DIFF_WORKTREE_SCRIPT" ]; then
       $CA_DIFF_REPO/$CA_DIFF_WORKTREE_SCRIPT remove --force $CA_DIFF_WORKTREE_PREFIX-$side >/dev/null 2>&1
     else

@@ -53,7 +53,7 @@ CA_DIFF_KEYS=(
   SPEC_VAR TAG_VAR ENV_SET ENV_COPY PORT_VAR PORT PORT_SET
   WORKTREE_SCRIPT WORKTREE_DIR WORKTREE_PREFIX WORKTREE_SETUP
   OUT OLD NEW SPEC TAG KEEP REUSE_OLD SKIP_BUILD OPEN PARALLEL
-  CHROME VIEWPORT JPEG_QUALITY SETTLE_MS
+  CHROME VIEWPORT JPEG_QUALITY SETTLE_MS COLORS
 )
 
 # The repo to test: default, the git checkout ca-diff is run from
@@ -97,6 +97,9 @@ CA_DIFF_KEYS=(
 : ${CA_DIFF_VIEWPORT:=1920x1080}
 : ${CA_DIFF_JPEG_QUALITY:=90}
 : ${CA_DIFF_SETTLE_MS:=1000}
+# Colour per role, "old=36:new=33" (see lib/ui.zsh)
+: ${CA_DIFF_COLORS:=}
+export CA_DIFF_COLORS
 
 for _key in $CA_DIFF_KEYS; do export CA_DIFF_$_key; done
 unset _key
@@ -121,7 +124,7 @@ ca_diff_cmd() {
 ca_diff_key() {
   local key=${(U)1}
   key=${key#CA_DIFF_}
-  (( ${CA_DIFF_KEYS[(Ie)$key]} )) || { echo "Unknown key: $1 (ca-diff config lists them)" >&2; return 1; }
+  (( ${CA_DIFF_KEYS[(Ie)$key]} )) || { ca_diff_say "" fail "Unknown key: $1 (ca-diff config lists them)" >&2; return 1; }
   echo CA_DIFF_$key
 }
 

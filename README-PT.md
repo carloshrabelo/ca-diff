@@ -128,6 +128,7 @@ O `.env.sample` descreve todas as chaves.
 | `CA_DIFF_VIEWPORT` | Tamanho do screenshot | `1920x1080` |
 | `CA_DIFF_JPEG_QUALITY` | Qualidade do JPEG, de 1 a 100 | `90` |
 | `CA_DIFF_SETTLE_MS` | Espera depois de o snapshot carregar, antes do screenshot | `1000` |
+| `CA_DIFF_COLORS` | Cor ANSI por papel, `old=36:new=33:skip=90`. Papéis: `old`, `new`, `ok`, `warn`, `fail`, `skip`, `step`, `tag` | |
 
 ## Uso
 
@@ -172,6 +173,8 @@ Abra o `report.html` no navegador. Para cada snapshot que mudou, ele mostra A, B
 | `ca-diff config …` | Veja [Configuração](#configuração) |
 
 Uma rodada é um nome em `CA_DIFF_OUT` ou um caminho. O `compare` nomeia as rodadas `old-<ref>` e `new-<ref>`.
+
+No terminal, a saída é colorida: o lado velho em azul, o novo em magenta, as falhas em vermelho e os passos pulados esmaecidos. São as 16 cores ANSI do terminal, então seguem o tema dele, como o prompt do zsh. O `CA_DIFF_COLORS` escolhe outra cor para um papel, em códigos ANSI: `ca-diff config set COLORS "old=36:new=33:skip=90"` (papéis: `old`, `new`, `ok`, `warn`, `fail`, `skip`, `step`, `tag`). `NO_COLOR=1` desliga as cores.
 
 ## O que fica em `out/`
 

@@ -128,6 +128,7 @@ The config file is the one given with `--env-file` (or `CA_DIFF_ENV_FILE`), else
 | `CA_DIFF_VIEWPORT` | Screenshot size | `1920x1080` |
 | `CA_DIFF_JPEG_QUALITY` | JPEG quality, 1–100 | `90` |
 | `CA_DIFF_SETTLE_MS` | Wait after a snapshot loads, before the screenshot | `1000` |
+| `CA_DIFF_COLORS` | ANSI colour per role, `old=36:new=33:skip=90`. Roles: `old`, `new`, `ok`, `warn`, `fail`, `skip`, `step`, `tag` | |
 
 ## Use
 
@@ -172,6 +173,8 @@ Open `report.html` in a browser. For each snapshot that changed, it shows A, B a
 | `ca-diff config …` | See [Configuration](#configuration) |
 
 A run is a name under `CA_DIFF_OUT` or a path. `compare` names its runs `old-<ref>` and `new-<ref>`.
+
+In a terminal the output is coloured: the old side in blue, the new one in magenta, failures in red and skipped steps dimmed. They are the terminal's 16 ANSI colours, so they follow its theme, as a zsh prompt does. `CA_DIFF_COLORS` picks another colour for a role, as ANSI codes: `ca-diff config set COLORS "old=36:new=33:skip=90"` (roles: `old`, `new`, `ok`, `warn`, `fail`, `skip`, `step`, `tag`). `NO_COLOR=1` turns colours off.
 
 ## What is in `out/`
 

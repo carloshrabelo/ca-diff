@@ -28,12 +28,12 @@ ca_diff_pick_port() {
   port=$own
   while ca_diff_port_busy $port || (( ${taken[(Ie)$port]} )); do
     if [ -z "$CA_DIFF_PORT_SET" ]; then
-      echo "Port $port is in use (a dev server?): the E2E would test it, not this build." \
+      ca_diff_say "" fail "Port $port is in use (a dev server?): the E2E would test it, not this build." \
         "Stop it, or set CA_DIFF_PORT_SET so ca-diff can move the app to a free port." >&2
       return 1
     fi
     port=$((port + 1))
-    (( port > own + 200 )) && { echo "No free port from $own to $port." >&2; return 1; }
+    (( port > own + 200 )) && { ca_diff_say "" fail "No free port from $own to $port." >&2; return 1; }
   done
   echo $port
 }
@@ -59,7 +59,7 @@ ca_diff_capture() {
   local app=$repo/$CA_DIFF_APP_DIR
   local env=$app/$CA_DIFF_APP_ENV dest=$CA_DIFF_OUT/$name
   local backup pair file key val rc
-  [ -f $env ] || { echo "[$name] no $env (CA_DIFF_APP_DIR, CA_DIFF_APP_ENV)"; return 1; }
+  [ -f $env ] || { ca_diff_say $name fail "no $env (CA_DIFF_APP_DIR, CA_DIFF_APP_ENV)"; return 1; }
   [ -n "$port" ] || port=$(ca_diff_pick_port $repo) || return 1
 
   mkdir -p $CA_DIFF_OUT/.env-backup
@@ -68,7 +68,7 @@ ca_diff_capture() {
   echo $env > $CA_DIFF_OUT/.env-backup/$name.path
   {
     if [ $port != "$(ca_diff_port_of $repo)" ]; then
-      echo "[$name] port $(ca_diff_port_of $repo) is in use: serving the build on $port"
+      ca_diff_say $name warn "port $(ca_diff_port_of $repo) is in use: serving the build on $port"
       for pair in ${(z)CA_DIFF_PORT_SET}; do
         ca_diff_set_env $env ${pair%%=*} "${${pair#*=}//\{port\}/$port}"
       done
@@ -86,25 +86,27 @@ ca_diff_capture() {
 
     rm -rf $app/$CA_DIFF_ARCHIVES_DIR
     if [ "$CA_DIFF_SKIP_BUILD" != 1 ]; then
-      echo "[$name] building $CA_DIFF_APP…"
+      ca_diff_say $name step "building $CA_DIFF_APP…"
       (cd $repo && eval "$(ca_diff_cmd $CA_DIFF_BUILD_CMD)") > $CA_DIFF_OUT/$name-build.log 2>&1 ||
-        { echo "[$name] build failed: $CA_DIFF_OUT/$name-build.log"; return 1; }
+        { ca_diff_say $name fail "build failed: $CA_DIFF_OUT/$name-build.log"; return 1; }
     fi
-    echo "[$name] running the E2E${CA_DIFF_TAG:+ (tag $CA_DIFF_TAG)}${CA_DIFF_SPEC:+ (spec $CA_DIFF_SPEC)}…"
+    ca_diff_say $name step "running the E2E${CA_DIFF_TAG:+ (tag $CA_DIFF_TAG)}${CA_DIFF_SPEC:+ (spec $CA_DIFF_SPEC)}…"
     (cd $repo && eval "$(ca_diff_cmd $CA_DIFF_E2E_CMD)") > $CA_DIFF_OUT/$name-e2e.log 2>&1
     rc=$?
     sed 's/\x1b\[[0-9;]*m//g' $CA_DIFF_OUT/$name-e2e.log | grep -E '^\s+(✓|[0-9]+\)) ' | head -40 |
-      sed "s/^ */[$name]   /"
-    [ $rc -ne 0 ] && echo "[$name] some scenarios failed (exit $rc): $CA_DIFF_OUT/$name-e2e.log"
+      sed 's/^ *//' | while IFS= read -r line; do
+        if [[ $line == ✓* ]]; then ca_diff_say $name ok "  $line"; else ca_diff_say $name fail "  $line"; fi
+      done
+    [ $rc -ne 0 ] && ca_diff_say $name fail "some scenarios failed (exit $rc): $CA_DIFF_OUT/$name-e2e.log"
 
     if [ ! -d $app/$CA_DIFF_ARCHIVES_DIR ]; then
-      echo "[$name] no Chromatic archives in $app/$CA_DIFF_ARCHIVES_DIR: did any scenario take a snapshot?"
+      ca_diff_say $name fail "no Chromatic archives in $app/$CA_DIFF_ARCHIVES_DIR: did any scenario take a snapshot?"
       return 1
     fi
     rm -rf $dest
     cp -R $app/$CA_DIFF_ARCHIVES_DIR $dest
     rm -rf $app/$CA_DIFF_SCREENSHOTS_DIR
-    echo "[$name] $(ls $dest/archive/*.snapshot.json 2>/dev/null | wc -l | tr -d ' ') snapshots captured"
+    ca_diff_say $name ok "$(ls $dest/archive/*.snapshot.json(N) | wc -l | tr -d ' ') snapshots captured"
   } always {
     cp $backup $env
     rm -f $backup $CA_DIFF_OUT/.env-backup/$name.path
