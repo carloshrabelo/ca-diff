@@ -14,21 +14,35 @@ Em português: [README-PT.md](README-PT.md).
 
 ```mermaid
 flowchart LR
-  E2E["E2E<br/>(Chromatic snapshots)"] --> ARQ["chromatic-archives<br/>(JSON, 1 folder per run)"]
-  ARQ --> SB["build-archive-storybook<br/>(static Storybook)"]
-  SB --> IMG["Headless Chrome<br/>(1 JPEG per snapshot)"]
-  IMG --> CMP["pixel-by-pixel<br/>comparison"]
-  CMP --> REP["report.html"]
+  WT["checkouts<br/>(local, or a worktree per ref,<br/>set up one at a time)"]
+  WT --> OB
+  WT --> NB
+  WT -.->|"ref unchanged:<br/>reuse its last run"| OR
+  subgraph OLD["old version, on its own port"]
+    direction LR
+    OB["build"] --> OE["E2E<br/>(Chromatic archives)"] --> OR["render<br/>(1 JPEG per snapshot)"]
+  end
+  subgraph NEW["new version, on its own port"]
+    direction LR
+    NB["build"] --> NE["E2E<br/>(Chromatic archives)"] --> NR["render<br/>(1 JPEG per snapshot)"]
+  end
+  OR --> CMP["pixel-by-pixel<br/>comparison"]
+  NR --> CMP
+  CMP --> REP["report.html<br/>(opened in the browser)"]
 ```
+
+The two versions run one after the other or, with `--parallel`, at the same time.
 
 1. Each snapshot the E2E takes is written as a Chromatic archive in the app's `cypress/downloads/chromatic-archives`. The archives are JSON (the page's DOM), not images. `ca-diff` keeps that folder as a run.
 2. It turns each run into a static Storybook with `build-archive-storybook`, the same tool Chromatic uses. Each snapshot becomes a story.
 3. It opens each story in headless Chrome with reduced motion and saves a JPEG in `<run>/images/`. It also keeps a lossless copy in `<run>/.png/` for the comparison, so each run is rendered once.
-4. It compares the two runs pixel by pixel and writes `report.html`.
+4. It compares the two runs pixel by pixel, writes `report.html` and opens it.
 
 The old and the new version each run in a checkout of their own:
 - **`local`** is the repo's checkout as it is, uncommitted and untracked changes included.
 - **A ref** (branch, tag or commit) runs in a git worktree, `<prefix>-old` or `<prefix>-new`. A branch is read from `origin` after a fetch, so `main` means `origin/main`. The worktree is made by the repo's own worktree script, if you set one, or by `git worktree add` and an install.
+
+Each version serves its build on a port of its own: a worktree's, or for `local` the app's (a free one instead, with `CA_DIFF_PORT_SET`, when a dev server holds it). That is what lets them run in parallel. A ref whose commit, commands, env, spec and tag did not change since the last run skips the setup, the build and even the E2E (`CA_DIFF_CACHE`); `local` always runs, since git does not see its changes.
 
 ## Set up
 

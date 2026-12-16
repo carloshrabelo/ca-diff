@@ -14,21 +14,35 @@ In English: [README.md](README.md).
 
 ```mermaid
 flowchart LR
-  E2E["E2E<br/>(snapshots do Chromatic)"] --> ARQ["chromatic-archives<br/>(JSON, 1 pasta por rodada)"]
-  ARQ --> SB["build-archive-storybook<br/>(Storybook estático)"]
-  SB --> IMG["Chrome headless<br/>(1 JPEG por snapshot)"]
-  IMG --> CMP["comparação<br/>pixel a pixel"]
-  CMP --> REP["report.html"]
+  WT["checkouts<br/>(local, ou um worktree por ref,<br/>preparados um de cada vez)"]
+  WT --> OB
+  WT --> NB
+  WT -.->|"ref sem mudança:<br/>reaproveita a última rodada"| OR
+  subgraph OLD["versão antiga, na sua porta"]
+    direction LR
+    OB["build"] --> OE["E2E<br/>(arquivos do Chromatic)"] --> OR["renderização<br/>(1 JPEG por snapshot)"]
+  end
+  subgraph NEW["versão nova, na sua porta"]
+    direction LR
+    NB["build"] --> NE["E2E<br/>(arquivos do Chromatic)"] --> NR["renderização<br/>(1 JPEG por snapshot)"]
+  end
+  OR --> CMP["comparação<br/>pixel a pixel"]
+  NR --> CMP
+  CMP --> REP["report.html<br/>(aberto no navegador)"]
 ```
+
+As duas versões rodam uma depois da outra ou, com `--parallel`, ao mesmo tempo.
 
 1. Cada snapshot que o E2E tira é gravado como um arquivo do Chromatic em `cypress/downloads/chromatic-archives`, dentro do app. Esses arquivos são JSON (o DOM da página), não imagens. O `ca-diff` guarda essa pasta como uma rodada.
 2. Ele transforma cada rodada num Storybook estático com o `build-archive-storybook`, o mesmo que o Chromatic usa. Cada snapshot vira uma história.
 3. Abre cada história no Chrome headless, com movimento reduzido, e salva um JPEG em `<rodada>/images/`. Também guarda uma cópia sem perda em `<rodada>/.png/` para a comparação, então cada rodada é renderizada uma vez só.
-4. Compara as duas rodadas pixel a pixel e escreve o `report.html`.
+4. Compara as duas rodadas pixel a pixel, escreve o `report.html` e abre o relatório.
 
 A versão antiga e a nova rodam, cada uma, num checkout próprio:
 - **`local`** é o checkout do repo como está, incluindo as mudanças não commitadas e os arquivos não rastreados.
 - **Uma ref** (branch, tag ou commit) roda num worktree do git, `<prefixo>-old` ou `<prefixo>-new`. Uma branch é lida do `origin` depois de um fetch: `main` quer dizer `origin/main`. O worktree é criado pelo script de worktree do próprio repo, se você configurar um, ou por `git worktree add` e uma instalação.
+
+Cada versão serve o build numa porta própria: a do worktree ou, para o `local`, a do app (ou uma livre, com o `CA_DIFF_PORT_SET`, quando um dev server ocupa a dele). É isso que permite rodar as duas em paralelo. Uma ref cujo commit, comandos, env, spec e tag não mudaram desde a última rodada pula o preparo, o build e até o E2E (`CA_DIFF_CACHE`). O `local` sempre roda, porque o git não enxerga as mudanças dele.
 
 ## Instalação
 
