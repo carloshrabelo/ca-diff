@@ -48,17 +48,30 @@ ca_diff_restore_envs() {
   done
 }
 
+# A short hash of an env file, leaving out the lines of the given keys
+ca_diff_env_digest() {
+  local file=$1; shift
+  grep -vE "^(${(j:|:)@})=" $file | shasum | cut -c1-12
+}
+
 # ca_diff_capture <name> <checkout> [port]
 # Runs the app's E2E in <checkout>, keeps the Chromatic archives it writes in
 # $CA_DIFF_OUT/<name> and renders them to JPEGs. The E2E serves the build on
 # [port] (default: the checkout's own, or the next free one). The app's env
 # file is edited for the run and put back afterwards, even after an error or
 # Ctrl-C.
+#
+# In a worktree (a ref, never local, whose changes git does not see), with
+# CA_DIFF_CACHE=1: the build is skipped when the commit, the build command and
+# the env that goes into the build are the ones of the last build there, and
+# the whole capture when the run in $CA_DIFF_OUT/<name> also had the same
+# spec, tag and E2E command.
 ca_diff_capture() {
   local name=$1 repo=$2 port=${3:-}
   local app=$repo/$CA_DIFF_APP_DIR
   local env=$app/$CA_DIFF_APP_ENV dest=$CA_DIFF_OUT/$name
-  local backup pair file key val rc
+  local backup pair file key val rc cache=0 sha strip key_build key_run build_mark
+  [ $repo != $CA_DIFF_REPO ] && [ "$CA_DIFF_CACHE" = 1 ] && cache=1
   [ -f $env ] || { ca_diff_say $name fail "no $env (CA_DIFF_APP_DIR, CA_DIFF_APP_ENV)"; return 1; }
   [ -n "$port" ] || port=$(ca_diff_pick_port $repo) || return 1
 
@@ -84,11 +97,30 @@ ca_diff_capture() {
       [ -n "$val" ] && ca_diff_set_env $env $key "$val"
     done
 
+    if (( cache )); then
+      # The port keys change nothing in the build or the snapshots
+      sha=$(git -C $repo rev-parse HEAD)
+      strip=($CA_DIFF_PORT_VAR ${${(z)CA_DIFF_PORT_SET}%%=*})
+      key_build="$sha $(ca_diff_env_digest $env $strip $CA_DIFF_SPEC_VAR $CA_DIFF_TAG_VAR) $CA_DIFF_BUILD_CMD"
+      key_run="$key_build $(ca_diff_env_digest $env $strip) $CA_DIFF_E2E_CMD"
+      build_mark=$(git -C $repo rev-parse --absolute-git-dir)/ca-diff-build
+      if [ -d $dest/archive ] && [ "$(cat $dest/.ca-diff-key 2>/dev/null)" = "$key_run" ]; then
+        ca_diff_say $name skip "${sha:0:10} already captured with this spec and config: reusing $dest"
+        return 0
+      fi
+    fi
+
     rm -rf $app/$CA_DIFF_ARCHIVES_DIR
-    if [ "$CA_DIFF_SKIP_BUILD" != 1 ]; then
+    if [ "$CA_DIFF_SKIP_BUILD" = 1 ]; then
+      :
+    elif (( cache )) && [ "$(cat $build_mark 2>/dev/null)" = "$key_build" ]; then
+      ca_diff_say $name skip "${sha:0:10} already built with this config: skipping the build"
+    else
       ca_diff_say $name step "building $CA_DIFF_APP…"
+      (( cache )) && rm -f $build_mark
       (cd $repo && eval "$(ca_diff_cmd $CA_DIFF_BUILD_CMD)") > $CA_DIFF_OUT/$name-build.log 2>&1 ||
         { ca_diff_say $name fail "build failed: $CA_DIFF_OUT/$name-build.log"; return 1; }
+      (( cache )) && echo $key_build > $build_mark
     fi
     ca_diff_say $name step "running the E2E${CA_DIFF_TAG:+ (tag $CA_DIFF_TAG)}${CA_DIFF_SPEC:+ (spec $CA_DIFF_SPEC)}…"
     (cd $repo && eval "$(ca_diff_cmd $CA_DIFF_E2E_CMD)") > $CA_DIFF_OUT/$name-e2e.log 2>&1
@@ -105,6 +137,7 @@ ca_diff_capture() {
     fi
     rm -rf $dest
     cp -R $app/$CA_DIFF_ARCHIVES_DIR $dest
+    (( cache )) && [ $rc -eq 0 ] && echo $key_run > $dest/.ca-diff-key
     rm -rf $app/$CA_DIFF_SCREENSHOTS_DIR
     ca_diff_say $name ok "$(ls $dest/archive/*.snapshot.json(N) | wc -l | tr -d ' ') snapshots captured"
   } always {

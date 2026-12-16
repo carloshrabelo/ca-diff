@@ -112,6 +112,7 @@ The config file is the one given with `--env-file` (or `CA_DIFF_ENV_FILE`), else
 | `CA_DIFF_KEEP` | `--no-keep` sets 0 | 1 keeps the worktrees for the next run, which then only resets them; 0 removes them at the end | `1` |
 | `CA_DIFF_REUSE_OLD` | `--reuse-old` sets 1 | 1 keeps an old run already in `CA_DIFF_OUT` instead of capturing it again. Only with the same spec and tag | `0` |
 | `CA_DIFF_SKIP_BUILD` | `--skip-build` sets 1 | 1 skips the build, when only scenarios or steps changed | `0` |
+| `CA_DIFF_CACHE` | `--fresh` sets 0 | For a ref, whose commit says all there is: 1 skips the worktree setup, the build and even the E2E when nothing they depend on changed since the last run (commit, commands, env, spec and tag). The local side always runs. 0 redoes everything | `1` |
 | `CA_DIFF_PARALLEL` | `--parallel` sets 1, `--no-parallel` 0 | 1 captures both versions at once, each on its own port. Faster, but two builds and two E2E runs share the machine | `0` |
 | `CA_DIFF_OPEN` | `--open <mode>`, `--no-open` sets 0 | At the end (macOS): `report` opens the report in the default browser, `file` opens its folder in Finder, `0` opens nothing | `report` |
 | `CA_DIFF_WORKTREE_DIR` | | Folder of the worktrees, relative to the repo or absolute | `worktrees/` next to `ca-diff`; installed with npm, `~/.local/share/ca-diff/worktrees` |

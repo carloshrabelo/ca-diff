@@ -112,6 +112,7 @@ O `.env.sample` descreve todas as chaves.
 | `CA_DIFF_KEEP` | `--no-keep` define 0 | 1 mantém os worktrees para a próxima rodada, que só faz um `reset`; 0 remove no fim | `1` |
 | `CA_DIFF_REUSE_OLD` | `--reuse-old` define 1 | 1 reaproveita uma rodada antiga que já está em `CA_DIFF_OUT`, sem capturar de novo. Só com o mesmo spec e a mesma tag | `0` |
 | `CA_DIFF_SKIP_BUILD` | `--skip-build` define 1 | 1 pula o build, quando só os cenários ou os passos mudaram | `0` |
+| `CA_DIFF_CACHE` | `--fresh` define 0 | Para uma ref, cujo commit diz tudo: 1 pula o preparo do worktree, o build e até o E2E quando nada de que eles dependem mudou desde a última rodada (commit, comandos, env, spec e tag). O lado local sempre roda. 0 refaz tudo | `1` |
 | `CA_DIFF_PARALLEL` | `--parallel` define 1, `--no-parallel` 0 | 1 captura as duas versões ao mesmo tempo, cada uma na sua porta. Mais rápido, mas dois builds e dois E2E dividem a máquina | `0` |
 | `CA_DIFF_OPEN` | `--open <modo>`, `--no-open` define 0 | No fim (macOS): `report` abre o relatório no navegador padrão, `file` abre a pasta no Finder, `0` não abre nada | `report` |
 | `CA_DIFF_WORKTREE_DIR` | | Pasta dos worktrees, relativa ao repo ou absoluta | `worktrees/` ao lado do `ca-diff`; instalado via npm, `~/.local/share/ca-diff/worktrees` |

@@ -37,7 +37,10 @@ ca_diff_checkout_for() {
   if [ $ref = local ]; then echo $CA_DIFF_REPO; return; fi
   sha=$(ca_diff_resolve $ref) || { ca_diff_say $side fail "unknown ref: $ref" >&2; return 1; }
   wt=$(ca_diff_worktree_path $side)
-  if [ -d $wt ]; then
+  if [ -d $wt ] && [ "$CA_DIFF_CACHE" = 1 ] && [ "$(git -C $wt rev-parse HEAD 2>/dev/null)" = $sha ] &&
+    [ -z "$(git -C $wt status --porcelain --untracked-files=no 2>/dev/null)" ]; then
+    ca_diff_say $side skip "$ref unchanged: reusing $wt as it is" >&2
+  elif [ -d $wt ]; then
     ca_diff_say $side info "reusing $wt" >&2
     git -C $wt reset -q --hard $sha || return 1
     (cd $wt && eval "$CA_DIFF_WORKTREE_SETUP" >/dev/null) || return 1
