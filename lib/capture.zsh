@@ -73,7 +73,9 @@ ca_diff_capture() {
   local backup pair file key val rc cache=0 sha strip key_build key_run build_mark
   [ $repo != $CA_DIFF_REPO ] && [ "$CA_DIFF_CACHE" = 1 ] && cache=1
   [ -f $env ] || { ca_diff_say $name fail "no $env (CA_DIFF_APP_DIR, CA_DIFF_APP_ENV)"; return 1; }
-  [ -n "$port" ] || port=$(ca_diff_pick_port $repo) || return 1
+  [ -n "$port" ] || port=$(ca_diff_pick_port $repo) || { ca_diff_status $name failed; return 1; }
+  ca_diff_status $name build $port
+  local captured=0
 
   mkdir -p $CA_DIFF_OUT/.env-backup
   backup=$CA_DIFF_OUT/.env-backup/$name.orig
@@ -106,6 +108,8 @@ ca_diff_capture() {
       build_mark=$(git -C $repo rev-parse --absolute-git-dir)/ca-diff-build
       if [ -d $dest/archive ] && [ "$(cat $dest/.ca-diff-key 2>/dev/null)" = "$key_run" ]; then
         ca_diff_say $name skip "${sha:0:10} already captured with this spec and config: reusing $dest"
+        ca_diff_status $name reused
+        captured=1
         return 0
       fi
     fi
@@ -122,6 +126,7 @@ ca_diff_capture() {
         { ca_diff_say $name fail "build failed: $CA_DIFF_OUT/$name-build.log"; return 1; }
       (( cache )) && echo $key_build > $build_mark
     fi
+    ca_diff_status $name e2e
     ca_diff_say $name step "running the E2E${CA_DIFF_TAG:+ (tag $CA_DIFF_TAG)}${CA_DIFF_SPEC:+ (spec $CA_DIFF_SPEC)}…"
     (cd $repo && eval "$(ca_diff_cmd $CA_DIFF_E2E_CMD)") > $CA_DIFF_OUT/$name-e2e.log 2>&1
     rc=$?
@@ -130,6 +135,7 @@ ca_diff_capture() {
         if [[ $line == ✓* ]]; then ca_diff_say $name ok "  $line"; else ca_diff_say $name fail "  $line"; fi
       done
     [ $rc -ne 0 ] && ca_diff_say $name fail "some scenarios failed (exit $rc): $CA_DIFF_OUT/$name-e2e.log"
+    local failed_note=; [ $rc -ne 0 ] && failed_note="some scenarios failed"
 
     if [ ! -d $app/$CA_DIFF_ARCHIVES_DIR ]; then
       ca_diff_say $name fail "no Chromatic archives in $app/$CA_DIFF_ARCHIVES_DIR: did any scenario take a snapshot?"
@@ -140,10 +146,19 @@ ca_diff_capture() {
     (( cache )) && [ $rc -eq 0 ] && echo $key_run > $dest/.ca-diff-key
     rm -rf $app/$CA_DIFF_SCREENSHOTS_DIR
     ca_diff_say $name ok "$(ls $dest/archive/*.snapshot.json(N) | wc -l | tr -d ' ') snapshots captured"
+    captured=1
   } always {
     cp $backup $env
     rm -f $backup $CA_DIFF_OUT/.env-backup/$name.path
+    (( captured )) || ca_diff_status $name failed
   }
+  [ "$(ca_diff_status_stage $name)" = reused ] && return 0
   # The archives are JSON: render them to JPEGs in $dest/images
-  node $CA_DIFF_HOME/lib/diff.mjs $name
+  ca_diff_status $name render "" $failed_note
+  if node $CA_DIFF_HOME/lib/diff.mjs $name; then
+    ca_diff_status $name done "" $failed_note
+  else
+    ca_diff_status $name failed "" "render failed"
+    return 1
+  fi
 }

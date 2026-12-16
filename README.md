@@ -194,6 +194,7 @@ The report opens in your browser at the end (`CA_DIFF_OPEN`; `--no-open` to skip
 | `ca-diff render <run>` | Renders a run's archives to JPEGs |
 | `ca-diff diff <runA> <runB> [filter]` | Compares two runs already captured; the filter keeps the snapshots whose name contains it |
 | `ca-diff open [name]` | Opens a comparison (with no name, the latest) as `CA_DIFF_OPEN` says, or a run's folder. The report and folder paths printed at the end are also `file://` links: Cmd-click them in Terminal or iTerm |
+| `ca-diff status` | The stage of each version in the run in progress (or the last one), with its time and port. Useful from another terminal |
 | `ca-diff remove-worktrees` | Removes the `<prefix>-old` and `<prefix>-new` worktrees and their branches |
 | `ca-diff config …` | See [Configuration](#configuration) |
 
@@ -215,6 +216,7 @@ out/
     <snapshot>/a.jpg, b.jpg, diff.jpg
   <run>-build.log, <run>-e2e.log, worktree-<side>.log
   .lock                 the run in progress (one at a time)
+  .status/              each version's stage, for ca-diff status
   .env-backup/          app env files of captures in progress, until they end
 ```
 

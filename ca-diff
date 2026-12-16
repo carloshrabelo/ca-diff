@@ -11,6 +11,7 @@
 #   diff <runA> <runB> [filter]
 #                            compare two runs already captured
 #   open [name]              open a comparison (default: the latest) or a run
+#   status                   the stage of each version in the run in progress
 #   remove-worktrees         remove the <prefix>-old and <prefix>-new worktrees
 #   config                   print the config file and the resolved values
 #   config set <KEY> <value> save a value in the config file (KEY: OLD or CA_DIFF_OLD)
@@ -53,7 +54,7 @@ usage() { sed -n '2,/^\[ -z/p' $CA_DIFF_SELF | sed '$d; s/^# \{0,1\}//'; }
 
 # The command is the first word that is not an option, so options may come
 # before it (ca-diff --no-open diff a b)
-COMMANDS=(compare capture render diff open remove-worktrees config)
+COMMANDS=(compare capture render diff open status remove-worktrees config)
 COMMAND=
 
 POSITIONAL=()
@@ -92,8 +93,9 @@ done
 source $CA_DIFF_HOME/lib/config.zsh
 source $CA_DIFF_HOME/lib/worktree.zsh
 source $CA_DIFF_HOME/lib/capture.zsh
+source $CA_DIFF_HOME/lib/status.zsh
 
-if [[ $COMMAND != (config|open) ]] && { [ -z "$CA_DIFF_REPO" ] || [ ! -e "$CA_DIFF_REPO/.git" ]; }; then
+if [[ $COMMAND != (config|open|status) ]] && { [ -z "$CA_DIFF_REPO" ] || [ ! -e "$CA_DIFF_REPO/.git" ]; }; then
   ca_diff_say "" fail "No repo to test: ca-diff config set REPO <path>, or pass --repo <path>."
   exit 1
 fi
@@ -128,6 +130,7 @@ lock_run() {
     exit 1
   fi
   echo $$ > $lock
+  rm -rf $CA_DIFF_OUT/.status
   ca_diff_restore_envs
 }
 
@@ -173,7 +176,9 @@ capture_parallel() {
 
 # Compares two runs, then opens the result
 compare_runs() {
-  node $CA_DIFF_HOME/lib/diff.mjs $1 $2 ${3:-} || return
+  ca_diff_status comparison compare
+  node $CA_DIFF_HOME/lib/diff.mjs $1 $2 ${3:-} || { ca_diff_status comparison failed; return 1; }
+  ca_diff_status comparison done "" "$CA_DIFF_OUT/$1-vs-$2/report.html"
   open_result "$CA_DIFF_OUT/$1-vs-$2"
 }
 
@@ -224,6 +229,10 @@ case $COMMAND in
     compare_runs $POSITIONAL
     ;;
 
+  status)
+    ca_diff_print_status
+    ;;
+
   open)
     # Default: the latest comparison (<runA>-vs-<runB>)
     latest=($CA_DIFF_OUT/*-vs-*(N/om[1]))
@@ -268,10 +277,13 @@ case $COMMAND in
       run=$(label $side $ref)
       if [ $side = old ] && [ "$CA_DIFF_REUSE_OLD" = 1 ] && [ -d $CA_DIFF_OUT/$run/archive ]; then
         ca_diff_say $run skip "reusing the capture in $CA_DIFF_OUT/$run (--reuse-old)"
+        ca_diff_status $run reused
         continue
       fi
-      dir=$(ca_diff_checkout_for $ref $side) || exit 1
-      port=$(ca_diff_pick_port $dir $ports) || exit 1
+      ca_diff_status $run setup
+      dir=$(ca_diff_checkout_for $ref $side) || { ca_diff_status $run failed "" "worktree setup failed"; exit 1; }
+      port=$(ca_diff_pick_port $dir $ports) || { ca_diff_status $run failed; exit 1; }
+      ca_diff_status $run waiting $port
       runs+=$run dirs+=$dir ports+=$port
     done
 

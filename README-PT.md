@@ -194,6 +194,7 @@ O relatório abre no navegador no fim (`CA_DIFF_OPEN`; `--no-open` para não abr
 | `ca-diff render <rodada>` | Gera os JPEGs dos arquivos de uma rodada |
 | `ca-diff diff <A> <B> [filtro]` | Compara duas rodadas já capturadas; o filtro mantém os snapshots cujo nome o contém |
 | `ca-diff open [nome]` | Abre uma comparação (sem nome, a mais recente) como o `CA_DIFF_OPEN` diz, ou a pasta de uma rodada. O relatório e a pasta mostrados no fim também são links `file://`: Cmd-clique neles no Terminal ou no iTerm |
+| `ca-diff status` | A etapa de cada versão na rodada em andamento (ou na última), com o tempo e a porta. Útil de outro terminal |
 | `ca-diff remove-worktrees` | Remove os worktrees `<prefixo>-old` e `<prefixo>-new` e as branches deles |
 | `ca-diff config …` | Veja [Configuração](#configuração) |
 
@@ -215,6 +216,7 @@ out/
     <snapshot>/a.jpg, b.jpg, diff.jpg
   <rodada>-build.log, <rodada>-e2e.log, worktree-<lado>.log
   .lock                 a rodada em andamento (uma por vez)
+  .status/              a etapa de cada versão, para o ca-diff status
   .env-backup/          envs do app das capturas em andamento, até elas terminarem
 ```
 
