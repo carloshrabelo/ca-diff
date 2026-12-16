@@ -1,61 +1,33 @@
 /* Palette: purple. A soft grey page, white panels and a bold purple, after a
    playful UI kit.
-   Only colours (--p-*); the themes say where each one goes. */
+   Only colours (--p-*), each as light-dark(light, dark): the page's colour
+   scheme (the system's, or the menu's Light or Dark) picks one, and the
+   themes say where each goes. */
 :root {
-  --p-page: #f7f7f7;
-  --p-surface: #ffffff;
-  --p-surface-muted: #f1f1f1;
-  --p-selected: #ece5fb;
-  --p-soft: #e2d8f7;
-  --p-soft-hover: #cdbdf1;
-  --p-on-soft: #6d3fd9;
-  --p-line: #e5e5e5;
-  --p-line-strong: #4b4b4b;
-  --p-ink: #4b4b4b;
-  --p-ink-muted: #6f6f6f;
-  --p-heading: #4b4b4b;
-  --p-primary: #6d3fd9;
-  --p-primary-hover: #5a31c0;
-  --p-primary-deep: #4e2aa6;
-  --p-on-primary: #ffffff;
-  --p-focus: #6d3fd9;
-  --p-negative: #c62828;
-  --p-on-negative: #ffffff;
-  --p-positive: #007a2f;
-  --p-on-positive: #ffffff;
-  --p-neutral: #e2e8f0;
-  --p-on-neutral: #334155;
-  --p-shadow: #4b4b4b;
-  --p-header: #4e2aa6;
-  --p-on-header: #ffffff;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --p-page: #131f24;
-    --p-surface: #202f36;
-    --p-surface-muted: #2b3d45;
-    --p-selected: #3a2d66;
-    --p-soft: #3a2d66;
-    --p-soft-hover: #4a3a80;
-    --p-on-soft: #c98af5;
-    --p-line: #37464f;
-    --p-line-strong: #52656f;
-    --p-ink: #f1f7fb;
-    --p-ink-muted: #9db3bf;
-    --p-heading: #f1f7fb;
-    --p-primary: #6d3fd9;
-    --p-primary-hover: #7c52e0;
-    --p-primary-deep: #4e2aa6;
-    --p-on-primary: #ffffff;
-    --p-focus: #c98af5;
-    --p-negative: #e05252;
-    --p-on-negative: #ffffff;
-    --p-positive: #2f9e5a;
-    --p-on-positive: #ffffff;
-    --p-neutral: #3a3e66;
-    --p-on-neutral: #e2e4ff;
-    --p-shadow: #000000;
-    --p-header: #0d171b;
-    --p-on-header: #f1f7fb;
-  }
+  --p-page: light-dark(#f7f7f7, #131f24);
+  --p-surface: light-dark(#ffffff, #202f36);
+  --p-surface-muted: light-dark(#f1f1f1, #2b3d45);
+  --p-selected: light-dark(#ece5fb, #3a2d66);
+  --p-soft: light-dark(#e2d8f7, #3a2d66);
+  --p-soft-hover: light-dark(#cdbdf1, #4a3a80);
+  --p-on-soft: light-dark(#6d3fd9, #c98af5);
+  --p-line: light-dark(#e5e5e5, #37464f);
+  --p-line-strong: light-dark(#4b4b4b, #52656f);
+  --p-ink: light-dark(#4b4b4b, #f1f7fb);
+  --p-ink-muted: light-dark(#6f6f6f, #9db3bf);
+  --p-heading: light-dark(#4b4b4b, #f1f7fb);
+  --p-primary: light-dark(#6d3fd9, #6d3fd9);
+  --p-primary-hover: light-dark(#5a31c0, #7c52e0);
+  --p-primary-deep: light-dark(#4e2aa6, #4e2aa6);
+  --p-on-primary: light-dark(#ffffff, #ffffff);
+  --p-focus: light-dark(#6d3fd9, #c98af5);
+  --p-negative: light-dark(#c62828, #e05252);
+  --p-on-negative: light-dark(#ffffff, #ffffff);
+  --p-positive: light-dark(#007a2f, #2f9e5a);
+  --p-on-positive: light-dark(#ffffff, #ffffff);
+  --p-neutral: light-dark(#e2e8f0, #3a3e66);
+  --p-on-neutral: light-dark(#334155, #e2e4ff);
+  --p-shadow: light-dark(#4b4b4b, #000000);
+  --p-header: light-dark(#4e2aa6, #0d171b);
+  --p-on-header: light-dark(#ffffff, #f1f7fb);
 }

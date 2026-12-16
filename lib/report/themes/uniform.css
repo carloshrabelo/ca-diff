@@ -1,11 +1,11 @@
 /* Theme: uniform, after the uniform design system's components, in the colours
    of the palette. Open Sans at 14px, 1px borders, 8px corners and soft
    shadows: the view switch is its segmented control, Diff its primary button,
-   the chips its badges (a light fill, a border and dark text in one hue) and
-   the focus its 4px ring. Only what changes on top of report.css; it follows
+   the chips its badges (a light fill, a border and dark text in one hue), the
+   focus its 4px ring and the icons its own: Heroicons and Sidekick Icons, in
+   outline. Only what changes on top of report.css; it follows
    the system's light or dark theme. */
 :root {
-  color-scheme: light dark;
   --radius: 8px;
   --radius-sm: 4px;
   --shadow-xs: 0 1px 6px rgb(31 39 52 / .12);
@@ -153,3 +153,20 @@ img, .swipe-box { border-width: 1px; }
 .palette option { border-radius: var(--radius-sm); font-size: 14px; font-weight: 400; }
 .palette select { font-size: 14px; font-weight: 400; }
 .swatch { border-width: 1px; border-radius: var(--radius-sm); }
+
+/* With the diff off, the Diff group is Diff alone: no frame (its 1px border
+   becomes padding, so nothing moves) */
+body:not(.show-diff) .diff-group { border-width: 0; padding: 5px; }
+
+/* The mode, as a small segmented control */
+.modes { padding: 4px; border-width: 1px; border-radius: var(--radius); }
+.modes button { height: 28px; border: 1px solid transparent; border-radius: var(--radius-sm); font-size: 13px; font-weight: 400; color: var(--fg); }
+.modes [aria-pressed="true"] { border-color: var(--brand); background: var(--selected); color: var(--fg); }
+
+/* Outline icons (Heroicons, Sidekick Icons) instead of Phosphor's: 20px, and
+   16px in small places, like the design system's */
+.icon:not(.outline) { display: none; }
+.icon.outline { display: inline-block; width: 20px; height: 20px; }
+.segmented .inner .icon.outline { width: 16px; height: 16px; }
+.ref .icon.outline { width: 1em; height: 1em; }
+.fab .icon.outline { width: 24px; height: 24px; }

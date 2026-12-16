@@ -4,10 +4,10 @@
    pressed, in the design system's button variants. Only what changes on top
    of report.css; it follows the system's light or dark theme. */
 :root {
-  color-scheme: light dark;
   /* After neobrutalism.com, in the colours of the palette (palettes/) */
   --bg: var(--p-surface);
-  --surface: var(--p-surface);
+  /* In dark, the cards a step lighter than the page */
+  --surface: light-dark(var(--p-surface), var(--p-surface-muted));
   --surface-muted: var(--p-surface-muted);
   --selected: var(--p-soft);
   --border: var(--p-line-strong);
@@ -45,12 +45,6 @@
   --font-display: var(--font);
 }
 
-/* Dark: the cards a step lighter than the page */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --surface: var(--p-surface-muted);
-  }
-}
 
 /* Weights: body text 500, titles 700 */
 body { font-weight: 500; }
@@ -195,6 +189,9 @@ body:not(.show-diff) .diff-group .tool { border-width: 0; box-shadow: none; }
 .theme-menu [aria-pressed="true"] { background: var(--button-secondary); color: var(--button-secondary-fg); }
 .swatch { border-radius: var(--radius); }
 .palette { border-top-color: var(--border); }
+.modes { border-radius: var(--radius); }
+.modes button { border-radius: var(--radius); }
+.modes [aria-pressed="true"] { background: var(--button-secondary); color: var(--button-secondary-fg); }
 .palette select, .palette ::picker(select) { border-color: var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
 .palette option { border-radius: var(--radius); }
 .palette option:checked { background: var(--button-secondary); color: var(--button-secondary-fg); }

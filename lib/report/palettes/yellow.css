@@ -1,61 +1,33 @@
 /* Palette: yellow. A cream page, black ink and a bright yellow, after
    neobrutalism.com.
-   Only colours (--p-*); the themes say where each one goes. */
+   Only colours (--p-*), each as light-dark(light, dark): the page's colour
+   scheme (the system's, or the menu's Light or Dark) picks one, and the
+   themes say where each goes. */
 :root {
-  --p-page: #fff7e8;
-  --p-surface: #ffffff;
-  --p-surface-muted: #efe7d6;
-  --p-selected: #ffe7a3;
-  --p-soft: #ffe7a3;
-  --p-soft-hover: #ffdc58;
-  --p-on-soft: #000000;
-  --p-line: #e0d6c3;
-  --p-line-strong: #000000;
-  --p-ink: #000000;
-  --p-ink-muted: #6b6355;
-  --p-heading: #000000;
-  --p-primary: #ffdc58;
-  --p-primary-hover: #ffd12e;
-  --p-primary-deep: #8c690e;
-  --p-on-primary: #000000;
-  --p-focus: #000000;
-  --p-negative: #e63946;
-  --p-on-negative: #ffffff;
-  --p-positive: #0a8f6b;
-  --p-on-positive: #ffffff;
-  --p-neutral: #efe7d6;
-  --p-on-neutral: #000000;
-  --p-shadow: #000000;
-  --p-header: #000000;
-  --p-on-header: #ffdc58;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --p-page: #1a1815;
-    --p-surface: #262320;
-    --p-surface-muted: #2e2a24;
-    --p-selected: #38342b;
-    --p-soft: #38342b;
-    --p-soft-hover: #4a443c;
-    --p-on-soft: #ffdc58;
-    --p-line: #4a443c;
-    --p-line-strong: #6f675a;
-    --p-ink: #f5f0e6;
-    --p-ink-muted: #b3ac9e;
-    --p-heading: #f5f0e6;
-    --p-primary: #ffdc58;
-    --p-primary-hover: #ffd12e;
-    --p-primary-deep: #8c690e;
-    --p-on-primary: #000000;
-    --p-focus: #ffdc58;
-    --p-negative: #ff6b6b;
-    --p-on-negative: #1a1815;
-    --p-positive: #2fbf95;
-    --p-on-positive: #1a1815;
-    --p-neutral: #3a352f;
-    --p-on-neutral: #f5f0e6;
-    --p-shadow: #000000;
-    --p-header: #000000;
-    --p-on-header: #ffdc58;
-  }
+  --p-page: light-dark(#fff7e8, #1a1815);
+  --p-surface: light-dark(#ffffff, #262320);
+  --p-surface-muted: light-dark(#efe7d6, #2e2a24);
+  --p-selected: light-dark(#ffe7a3, #38342b);
+  --p-soft: light-dark(#ffe7a3, #38342b);
+  --p-soft-hover: light-dark(#ffdc58, #4a443c);
+  --p-on-soft: light-dark(#000000, #ffdc58);
+  --p-line: light-dark(#e0d6c3, #4a443c);
+  --p-line-strong: light-dark(#000000, #6f675a);
+  --p-ink: light-dark(#000000, #f5f0e6);
+  --p-ink-muted: light-dark(#6b6355, #b3ac9e);
+  --p-heading: light-dark(#000000, #f5f0e6);
+  --p-primary: light-dark(#ffdc58, #ffdc58);
+  --p-primary-hover: light-dark(#ffd12e, #ffd12e);
+  --p-primary-deep: light-dark(#8c690e, #8c690e);
+  --p-on-primary: light-dark(#000000, #000000);
+  --p-focus: light-dark(#000000, #ffdc58);
+  --p-negative: light-dark(#e63946, #ff6b6b);
+  --p-on-negative: light-dark(#ffffff, #1a1815);
+  --p-positive: light-dark(#0a8f6b, #2fbf95);
+  --p-on-positive: light-dark(#ffffff, #1a1815);
+  --p-neutral: light-dark(#efe7d6, #3a352f);
+  --p-on-neutral: light-dark(#000000, #f5f0e6);
+  --p-shadow: light-dark(#000000, #000000);
+  --p-header: light-dark(#000000, #000000);
+  --p-on-header: light-dark(#ffdc58, #ffdc58);
 }
