@@ -48,7 +48,7 @@ You need:
 - macOS, zsh, Node.js 18 or later and git;
 - the repo's dependencies installed: Playwright (`playwright-core`) and `chromatic` (`build-archive-storybook`) come from its `node_modules`;
 - Google Chrome, at `CA_DIFF_CHROME`;
-- nothing listening on the port the E2E serves the build on (`CA_DIFF_PORT_VAR` in the app env file, or `CA_DIFF_PORT`). The E2E would test that server instead of the build, so `ca-diff` stops before any capture if the port is in use.
+- the port the E2E serves the build on (`CA_DIFF_PORT_VAR` in the app env file, or `CA_DIFF_PORT`) free, or `CA_DIFF_PORT_SET` set. With something listening there, the E2E would test that server instead of the build: `ca-diff` moves the app to a free port when `CA_DIFF_PORT_SET` says how, and otherwise stops before any capture.
 
 ## Configuration
 
@@ -79,6 +79,7 @@ Every setting is a `CA_DIFF_*` variable. Each one comes from, in order:
 | `CA_DIFF_ENV_COPY` | | Extra `file:KEY` pairs: KEY takes its value from another env file of the app | |
 | `CA_DIFF_PORT_VAR` | | App env key with the port the E2E serves the build on | `PREVIEW_PORT` |
 | `CA_DIFF_PORT` | | That port when the key is not set | `3000` |
+| `CA_DIFF_PORT_SET` | | When that port is in use, the app env pairs that move the app to a free one; `{port}` is the free port. Example: `"PREVIEW_PORT={port} BASE_URL=http://localhost:{port}/"`. Empty: `ca-diff` stops instead | |
 
 ### Versions and runs
 
@@ -92,6 +93,7 @@ Every setting is a `CA_DIFF_*` variable. Each one comes from, in order:
 | `CA_DIFF_KEEP` | `--no-keep` sets 0 | 1 keeps the worktrees for the next run, which then only resets them; 0 removes them at the end | `1` |
 | `CA_DIFF_REUSE_OLD` | `--reuse-old` sets 1 | 1 keeps an old run already in `CA_DIFF_OUT` instead of capturing it again. Only with the same spec and tag | `0` |
 | `CA_DIFF_SKIP_BUILD` | `--skip-build` sets 1 | 1 skips the build, when only scenarios or steps changed | `0` |
+| `CA_DIFF_PARALLEL` | `--parallel` sets 1, `--no-parallel` 0 | 1 captures both versions at once, each on its own port. Faster, but two builds and two E2E runs share the machine | `0` |
 | `CA_DIFF_OPEN` | `--open <mode>`, `--no-open` sets 0 | At the end (macOS): `report` opens the report in the default browser, `file` opens its folder in Finder, `0` opens nothing | `report` |
 | `CA_DIFF_WORKTREE_DIR` | | Folder of the worktrees, relative to the repo or absolute | `worktrees/` next to `ca-diff` |
 | `CA_DIFF_WORKTREE_PREFIX` | | Worktree and branch names: `<prefix>-old`, `<prefix>-new` | `ca-diff` |
@@ -169,7 +171,7 @@ out/
 
 ## What it changes in the repo
 
-- During a capture, the app env file gets the run's spec and tag, `CA_DIFF_ENV_SET` and `CA_DIFF_ENV_COPY`. The original comes back at the end, even after an error or Ctrl-C.
+- During a capture, the app env file gets the run's spec and tag, `CA_DIFF_ENV_SET`, `CA_DIFF_ENV_COPY` and, when the port moves, `CA_DIFF_PORT_SET`. The original comes back at the end, even after an error or Ctrl-C. If a capture is killed, `out/.env-backup/` keeps the original until the next run puts it back.
 - Cypress's screenshots are deleted after each capture.
 - For refs, the `<prefix>-old` and `<prefix>-new` worktrees and the branches of the same name. They stay by default; `ca-diff remove-worktrees` removes them.
 

@@ -25,6 +25,8 @@
 #   --reuse-old          keep an old run already in --out      [CA_DIFF_REUSE_OLD=1]
 #   --skip-build         skip the app build                    [CA_DIFF_SKIP_BUILD=1]
 #   --no-keep            remove the worktrees at the end       [CA_DIFF_KEEP=0]
+#   --parallel           capture both versions at once         [CA_DIFF_PARALLEL=1]
+#   --no-parallel        capture one version, then the other   [CA_DIFF_PARALLEL=0]
 #   --open <report|file> at the end, open the report in the     [CA_DIFF_OPEN]
 #                        browser, or its folder in Finder
 #   --no-open            open nothing at the end               [CA_DIFF_OPEN=0]
@@ -38,7 +40,7 @@ CA_DIFF_SELF=${0:A}
 CA_DIFF_HOME=${CA_DIFF_SELF:h}
 export CA_DIFF_HOME
 
-usage() { sed -n '2,34p' $CA_DIFF_SELF | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,/^\[ -z/p' $CA_DIFF_SELF | sed '$d; s/^# \{0,1\}//'; }
 
 # The command is the first word that is not an option, so options may come
 # before it (ca-diff --no-open diff a b)
@@ -58,6 +60,8 @@ while [ $# -gt 0 ]; do
     --reuse-old) export CA_DIFF_REUSE_OLD=1; shift ;;
     --skip-build) export CA_DIFF_SKIP_BUILD=1; shift ;;
     --no-keep) export CA_DIFF_KEEP=0; shift ;;
+    --parallel) export CA_DIFF_PARALLEL=1; shift ;;
+    --no-parallel) export CA_DIFF_PARALLEL=0; shift ;;
     --open) export CA_DIFF_OPEN=$2; shift 2 ;;
     --no-open) export CA_DIFF_OPEN=0; shift ;;
     --env-file) export CA_DIFF_ENV_FILE=${2:A}; shift 2 ;;
@@ -101,6 +105,31 @@ open_result() {
       if [ -f $dir/report.html ]; then open $dir/report.html; else open $dir; fi ;;
     *) echo "CA_DIFF_OPEN must be report, file or 0, not '$CA_DIFF_OPEN'"; return 1 ;;
   esac
+}
+
+# Kills processes and everything they started
+kill_tree() {
+  local pid
+  for pid in "$@"; do
+    kill_tree $(pgrep -P $pid)
+    kill -TERM $pid 2>/dev/null
+  done
+}
+
+# Runs the captures in $runs, $dirs and $ports at the same time. Ctrl-C stops
+# all of them and puts the app env files back.
+capture_parallel() {
+  local pids=() i pid rc=0
+  for i in {1..${#runs}}; do
+    ca_diff_capture $runs[i] $dirs[i] $ports[i] &
+    pids+=$!
+  done
+  trap 'echo "Stopping the captures…"; kill_tree $pids; wait; ca_diff_restore_envs; exit 130' INT TERM
+  for pid in $pids; do
+    wait $pid || rc=1
+  done
+  trap - INT TERM
+  return $rc
 }
 
 # Compares two runs, then opens the result
@@ -171,8 +200,18 @@ case $COMMAND in
         continue
       fi
       dir=$(ca_diff_checkout_for $ref $side) || exit 1
-      ca_diff_capture $run $dir || exit 1
+      port=$(ca_diff_pick_port $dir $ports) || exit 1
+      runs+=$run dirs+=$dir ports+=$port
     done
+
+    if [ "$CA_DIFF_PARALLEL" = 1 ] && [ ${#runs} -gt 1 ]; then
+      echo "Capturing ${(j: and :)runs} in parallel"
+      capture_parallel || exit 1
+    else
+      for i in {1..${#runs}}; do
+        ca_diff_capture $runs[i] $dirs[i] $ports[i] || exit 1
+      done
+    fi
     compare_runs $(label old $CA_DIFF_OLD) $(label new $CA_DIFF_NEW)
     ;;
 esac

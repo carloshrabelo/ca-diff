@@ -48,7 +48,7 @@ Você precisa de:
 - macOS, zsh, Node.js 18 ou mais novo e git;
 - dependências do repo instaladas: o Playwright (`playwright-core`) e o `chromatic` (`build-archive-storybook`) vêm do `node_modules` dele;
 - Google Chrome, no caminho do `CA_DIFF_CHROME`;
-- nada escutando na porta em que o E2E serve o build (`CA_DIFF_PORT_VAR` no env do app, ou `CA_DIFF_PORT`). O E2E testaria esse servidor, e não o build; o `ca-diff` para antes de qualquer captura se a porta estiver ocupada.
+- a porta em que o E2E serve o build (`CA_DIFF_PORT_VAR` no env do app, ou `CA_DIFF_PORT`) livre, ou o `CA_DIFF_PORT_SET` definido. Com algo escutando nela, o E2E testaria esse servidor, e não o build: o `ca-diff` move o app para uma porta livre quando o `CA_DIFF_PORT_SET` diz como, e senão para antes de qualquer captura.
 
 ## Configuração
 
@@ -79,6 +79,7 @@ O `ca-diff config` mostra os valores resolvidos. O `.env.sample` descreve todas 
 | `CA_DIFF_ENV_COPY` | | Pares `arquivo:CHAVE` extras: a CHAVE recebe o valor que tem em outro arquivo de env do app | |
 | `CA_DIFF_PORT_VAR` | | Chave do env do app com a porta em que o E2E serve o build | `PREVIEW_PORT` |
 | `CA_DIFF_PORT` | | Essa porta quando a chave não está definida | `3000` |
+| `CA_DIFF_PORT_SET` | | Com essa porta ocupada, os pares do env do app que movem o app para uma porta livre; `{port}` é a porta livre. Exemplo: `"PREVIEW_PORT={port} BASE_URL=http://localhost:{port}/"`. Vazio: o `ca-diff` para | |
 
 ### Versões e rodadas
 
@@ -92,6 +93,7 @@ O `ca-diff config` mostra os valores resolvidos. O `.env.sample` descreve todas 
 | `CA_DIFF_KEEP` | `--no-keep` define 0 | 1 mantém os worktrees para a próxima rodada, que só faz um `reset`; 0 remove no fim | `1` |
 | `CA_DIFF_REUSE_OLD` | `--reuse-old` define 1 | 1 reaproveita uma rodada antiga que já está em `CA_DIFF_OUT`, sem capturar de novo. Só com o mesmo spec e a mesma tag | `0` |
 | `CA_DIFF_SKIP_BUILD` | `--skip-build` define 1 | 1 pula o build, quando só os cenários ou os passos mudaram | `0` |
+| `CA_DIFF_PARALLEL` | `--parallel` define 1, `--no-parallel` 0 | 1 captura as duas versões ao mesmo tempo, cada uma na sua porta. Mais rápido, mas dois builds e dois E2E dividem a máquina | `0` |
 | `CA_DIFF_OPEN` | `--open <modo>`, `--no-open` define 0 | No fim (macOS): `report` abre o relatório no navegador padrão, `file` abre a pasta no Finder, `0` não abre nada | `report` |
 | `CA_DIFF_WORKTREE_DIR` | | Pasta dos worktrees, relativa ao repo ou absoluta | `worktrees/` ao lado do `ca-diff` |
 | `CA_DIFF_WORKTREE_PREFIX` | | Nome dos worktrees e branches: `<prefixo>-old`, `<prefixo>-new` | `ca-diff` |
@@ -169,7 +171,7 @@ out/
 
 ## O que ele muda no repo
 
-- Durante a captura, o arquivo de env do app recebe o spec e a tag da rodada, o `CA_DIFF_ENV_SET` e o `CA_DIFF_ENV_COPY`. O original volta no fim, mesmo depois de erro ou Ctrl-C.
+- Durante a captura, o arquivo de env do app recebe o spec e a tag da rodada, o `CA_DIFF_ENV_SET`, o `CA_DIFF_ENV_COPY` e, quando a porta muda, o `CA_DIFF_PORT_SET`. O original volta no fim, mesmo depois de erro ou Ctrl-C. Se uma captura for interrompida à força, a `out/.env-backup/` guarda o original até a próxima rodada devolvê-lo.
 - Os screenshots do Cypress são apagados depois de cada captura.
 - Para refs, os worktrees `<prefixo>-old` e `<prefixo>-new` e as branches com o mesmo nome. Eles ficam por padrão; o `ca-diff remove-worktrees` remove.
 
