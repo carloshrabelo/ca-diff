@@ -1,6 +1,7 @@
-/* Theme: retrobrutalism: neobrutalism with retroui.io's pixel font (Pixelify
-   Sans) and page (a faint grid), in the design system's colours. Only what
-   changes on top of report.css; it follows the system's light or dark theme. */
+/* Theme: Retro: Neo Retro (themes/neo-retro.css) with retroui.io's pixel font
+   (Pixelify Sans) and page (a faint grid), and pixel icons (Pixelarticons), in
+   the design system's colours. Only what changes on top of report.css; it
+   follows the system's light or dark theme. */
 :root {
   color-scheme: light dark;
   /* After neobrutalism.com with a pixel font, in the design system's colours */
@@ -210,9 +211,10 @@ body {
   color: var(--button-primary-fg);
   box-shadow: var(--shadow);
   transition: translate .2s, box-shadow .2s, background-color .2s;
+  animation: fab-in .5s cubic-bezier(.34, 1.56, .64, 1) .3s both;
 }
 @media (hover: hover) {
-  .fab:hover { translate: -2px -2px; box-shadow: var(--shadow-lg); background: var(--button-primary-hover); }
+  .fab:hover { translate: -2px -2px; scale: none; box-shadow: var(--shadow-lg); background: var(--button-primary-hover); }
 }
 .fab:active { translate: 4px 4px; box-shadow: none; }
 .theme-menu { border: 2px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
@@ -220,3 +222,12 @@ body {
 .theme-menu button:hover { background: var(--button-tertiary-hover); }
 .theme-menu [aria-checked="true"] { background: var(--button-secondary); color: var(--button-secondary-fg); }
 .swatch { border-radius: var(--radius); }
+
+/* Pixel icons (Pixelarticons) instead of Phosphor's. They are drawn on a grid
+   of 2 in 24x24, so they stay sharp at 24px or 12px */
+.icon:not(.pixel) { display: none; }
+.icon.pixel { display: inline-block; width: 24px; height: 24px; }
+.segmented .inner .icon.pixel { width: 24px; height: 24px; }
+.side .ref .icon.pixel { width: 12px; height: 12px; }
+h1 .ref .icon.pixel { width: 24px; height: 24px; }
+.fab .icon.pixel { width: 24px; height: 24px; }

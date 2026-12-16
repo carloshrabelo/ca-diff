@@ -1,4 +1,4 @@
-/* Theme: neobrutalism, after neobrutalism.com, in the design system's colours.
+/* Theme: Neo Retro, after neobrutalism.com, in the design system's colours.
    Black 2px borders, hard 4px shadows, square corners and Space Grotesk; the
    header's options and toggles are buttons that rise on hover and sink when
    pressed, in the design system's button variants. Only what changes on top
@@ -204,9 +204,10 @@ body:not(.show-diff) .diff-group .tool { border-width: 0; box-shadow: none; }
   color: var(--button-primary-fg);
   box-shadow: var(--shadow);
   transition: translate .2s, box-shadow .2s, background-color .2s;
+  animation: fab-in .5s cubic-bezier(.34, 1.56, .64, 1) .3s both;
 }
 @media (hover: hover) {
-  .fab:hover { translate: -2px -2px; box-shadow: var(--shadow-lg); background: var(--button-primary-hover); }
+  .fab:hover { translate: -2px -2px; scale: none; box-shadow: var(--shadow-lg); background: var(--button-primary-hover); }
 }
 .fab:active { translate: 4px 4px; box-shadow: none; }
 .theme-menu { border: 2px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
