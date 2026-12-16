@@ -22,7 +22,8 @@ ca_diff_worktree_create() {
   local side=$1 branch=$CA_DIFF_WORKTREE_PREFIX-$1 wt=$2
   local env=$CA_DIFF_APP_DIR/$CA_DIFF_APP_ENV
   if [ -n "$CA_DIFF_WORKTREE_SCRIPT" ]; then
-    $CA_DIFF_REPO/$CA_DIFF_WORKTREE_SCRIPT new $branch
+    # From the repo: the script works on the checkout it runs in
+    (cd $CA_DIFF_REPO && ./$CA_DIFF_WORKTREE_SCRIPT new $branch)
   else
     mkdir -p ${wt:h} &&
       git -C $CA_DIFF_REPO worktree add -f $wt $branch &&
@@ -63,7 +64,7 @@ ca_diff_remove_worktrees() {
     [ -d $wt ] || continue
     ca_diff_say $side info "removing $wt"
     if [ -n "$CA_DIFF_WORKTREE_SCRIPT" ]; then
-      $CA_DIFF_REPO/$CA_DIFF_WORKTREE_SCRIPT remove --force $CA_DIFF_WORKTREE_PREFIX-$side >/dev/null 2>&1
+      (cd $CA_DIFF_REPO && ./$CA_DIFF_WORKTREE_SCRIPT remove --force $CA_DIFF_WORKTREE_PREFIX-$side) >/dev/null 2>&1
     else
       git -C $CA_DIFF_REPO worktree remove --force $wt >/dev/null 2>&1
     fi
