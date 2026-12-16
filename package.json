@@ -1,0 +1,25 @@
+{
+  "name": "ca-diff",
+  "version": "0.1.0",
+  "description": "Compare the Chromatic snapshots of two versions of a repo locally, with no Chromatic build",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "ca-diff": "./ca-diff"
+  },
+  "files": [
+    "ca-diff",
+    "lib",
+    ".env.sample"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "os": [
+    "darwin"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/carloshrabelo/ca-diff.git"
+  }
+}

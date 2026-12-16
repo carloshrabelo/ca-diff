@@ -32,17 +32,20 @@ A versão antiga e a nova rodam, cada uma, num checkout próprio:
 
 ## Instalação
 
-1. Coloque o `ca-diff` no seu `PATH`, ou chame pelo caminho:
+1. Clone o repo e crie o comando `ca-diff` (o `npm link` coloca ele no seu `PATH`):
 
    ```sh
-   ln -s /caminho/do/ca-diff/ca-diff ~/.local/bin/ca-diff
+   git clone https://github.com/carloshrabelo/ca-diff.git
+   cd ca-diff && npm link
    ```
+
+   Não há nada para instalar: o `npm link` só cria o comando. Um `git pull` atualiza. Sem npm, crie o link à mão: `ln -s "$PWD/ca-diff" ~/.local/bin/ca-diff`.
 
 2. Copie o `.env.sample` para `.env` e defina pelo menos `CA_DIFF_REPO` e `CA_DIFF_APP`, e depois os comandos e as chaves de env que o seu app usa. O `.env` não é commitado.
 3. Confira o resultado com `ca-diff config`.
 
 Você precisa de:
-- zsh, Node.js e git;
+- macOS, zsh, Node.js 18 ou mais novo e git;
 - dependências do repo instaladas: o Playwright (`playwright-core`) e o `chromatic` (`build-archive-storybook`) vêm do `node_modules` dele;
 - Google Chrome, no caminho do `CA_DIFF_CHROME`;
 - nada escutando na porta em que o E2E serve o build (`CA_DIFF_PORT_VAR` no env do app, ou `CA_DIFF_PORT`). O E2E testaria esse servidor, e não o build; o `ca-diff` para antes de qualquer captura se a porta estiver ocupada.
