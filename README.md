@@ -161,20 +161,30 @@ ca-diff --old HEAD "cypress/features/settings/*.feature"
 # Two branches, with shell variables
 CA_DIFF_NEW=feature/new-header CA_DIFF_OLD=main ca-diff
 
-# The new side failed? Capture only the new side again
+# Both versions at once, each on its own port
+ca-diff --parallel "cypress/features/settings/*.feature"
+
+# Keep the old capture even if main moved since
 ca-diff --reuse-old "cypress/features/settings/*.feature"
+
+# Set up, build and capture the refs again, even when nothing changed
+ca-diff --fresh "cypress/features/settings/*.feature"
 ```
 
-The output lists each snapshot as `same` or with the number of differing pixels, and ends with the report's path:
+An unchanged `main` is not set up, built or captured again (see `CA_DIFF_CACHE`), so a second run with the same spec only redoes the local side.
+
+The output lists each snapshot as `same` or with the number of differing pixels, and ends with links to the report and its folder:
 
 ```
 Settings_page: same
 Settings_page_Edit_dialog: 5321 pixels differ
 ...
-1 of 7 differ. Report: /path/to/ca-diff/out/old-main-vs-new-local/report.html
+1 of 7 differ.
+Report: file:///path/to/ca-diff/out/old-main-vs-new-local/report.html
+Folder: file:///path/to/ca-diff/out/old-main-vs-new-local/
 ```
 
-Open `report.html` in a browser. For each snapshot that changed, it shows A, B and a map with the changed pixels in red over a greyed A.
+The report opens in your browser at the end (`CA_DIFF_OPEN`; `--no-open` to skip it). For each snapshot that changed, it shows A, B and a map with the changed pixels in red over a greyed A.
 
 ### Other commands
 
@@ -204,7 +214,11 @@ out/
     report.html
     <snapshot>/a.jpg, b.jpg, diff.jpg
   <run>-build.log, <run>-e2e.log, worktree-<side>.log
+  .lock                 the run in progress (one at a time)
+  .env-backup/          app env files of captures in progress, until they end
 ```
+
+A run captured from a ref also holds `.ca-diff-key`, what it was captured with, so an unchanged ref reuses it. Installed with npm, `out/` is `~/.local/share/ca-diff/out`.
 
 ## What it changes in the repo
 
@@ -243,5 +257,6 @@ A few scattered pixels are usually antialiasing. A whole area in red on the map 
 - The screenshot is taken from the archive's Storybook, not by Chromatic. Fonts, window size and browser can differ slightly from what Chromatic shows. Use `ca-diff` to learn **whether** and **where** something changed; your Chromatic build is still the final check.
 - It covers one app at a time.
 - Failing scenarios write no snapshot. `ca-diff` warns when the E2E ends with failures: check the log before you trust the comparison.
-- The first run with a ref installs the dependencies in its worktree, which takes a few minutes. The sides run one after the other, on the port from each checkout's env file.
+- The first run with a ref installs the dependencies in its worktree, which takes a few minutes; later runs reuse it.
+- `--parallel` runs two builds and two E2E runs at once: on a busy machine, slow states may time out. Without it, the sides run one after the other.
 - It uses `sed -i ''` and `lsof`, so it runs on macOS.
