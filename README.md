@@ -44,6 +44,29 @@ The old and the new version each run in a checkout of their own:
 
 Each version serves its build on a port of its own: a worktree's, or for `local` the app's (a free one instead, with `CA_DIFF_PORT_SET`, when a dev server holds it). That is what lets them run in parallel. A ref whose commit, commands, env, spec and tag did not change since the last run skips the setup, the build and even the E2E (`CA_DIFF_CACHE`); `local` always runs, since git does not see its changes.
 
+## Why it costs nothing
+
+Chromatic bills for every snapshot it renders. `ca-diff` never sends anything to Chromatic: it does locally the part that Chromatic does in its cloud.
+
+Both start the same way: the E2E runs and, at each snapshot, Chromatic's Cypress plugin writes an archive to disk (the page's DOM and styles, as JSON). That part is free; it is only Cypress writing files. After that they part:
+
+| | Chromatic (for example a CI job running `npx chromatic --cypress`) | `ca-diff` |
+| --- | --- | --- |
+| Upload | Sends the archives to Chromatic's cloud, with the project token | Nothing leaves the machine; no token |
+| Rendering | Chromatic's browsers take a screenshot of each snapshot | Your local Chrome, through Playwright |
+| Comparison | Against the baseline stored in Chromatic (the last accepted on the main branch) | Against another local run (`old-main` and `new-local`) |
+| Cost | Per rendered snapshot | Only your machine's time and CPU |
+
+The cost is in rendering and storing snapshots in the cloud. `ca-diff` stops before the upload and does both itself, so it spends nothing.
+
+What it does not replace:
+
+- **A shared baseline.** In Chromatic, accepting a change updates the reference for everyone. With `ca-diff`, each person compares their own runs.
+- **Approval on the pull request.** The Chromatic check and the accept or deny workflow only exist there.
+- **Identical rendering.** Fonts, browser and window size can differ slightly from Chromatic's.
+
+So `ca-diff` tells you **before** a Chromatic build whether and where something changed, and saves builds that would find nothing or would have to be redone. The final check is still the Chromatic build, once the change is ready to merge.
+
 ## Set up
 
 1. Clone the repo and link the `ca-diff` command (`npm link` puts it on your `PATH`):

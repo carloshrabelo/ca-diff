@@ -44,6 +44,29 @@ A versão antiga e a nova rodam, cada uma, num checkout próprio:
 
 Cada versão serve o build numa porta própria: a do worktree ou, para o `local`, a do app (ou uma livre, com o `CA_DIFF_PORT_SET`, quando um dev server ocupa a dele). É isso que permite rodar as duas em paralelo. Uma ref cujo commit, comandos, env, spec e tag não mudaram desde a última rodada pula o preparo, o build e até o E2E (`CA_DIFF_CACHE`). O `local` sempre roda, porque o git não enxerga as mudanças dele.
 
+## Por que não gera custo
+
+O Chromatic cobra por cada snapshot que renderiza. O `ca-diff` nunca manda nada para o Chromatic: ele faz localmente a parte que o Chromatic faz na nuvem.
+
+Os dois começam igual: o E2E roda e, a cada snapshot, o plugin do Chromatic para o Cypress grava um arquivo no disco (o DOM e os estilos da página, em JSON). Essa parte é de graça: é só o Cypress gravando arquivos. Depois disso, eles se separam:
+
+| | Chromatic (por exemplo, um job de CI rodando `npx chromatic --cypress`) | `ca-diff` |
+| --- | --- | --- |
+| Envio | Manda os arquivos para a nuvem do Chromatic, com o token do projeto | Nada sai da máquina; sem token |
+| Renderização | Os navegadores do Chromatic tiram o screenshot de cada snapshot | O seu Chrome local, pelo Playwright |
+| Comparação | Contra a baseline guardada no Chromatic (a última aceita na branch principal) | Contra outra rodada local (`old-main` e `new-local`) |
+| Custo | Por snapshot renderizado | Só o tempo e a CPU da sua máquina |
+
+O custo está em renderizar e guardar os snapshots na nuvem. O `ca-diff` para antes do envio e faz as duas coisas sozinho, então não gasta nada.
+
+O que ele não substitui:
+
+- **Baseline compartilhada.** No Chromatic, aceitar uma mudança atualiza a referência para todo mundo. No `ca-diff`, cada pessoa compara as próprias rodadas.
+- **Aprovação no pull request.** O check do Chromatic e o fluxo de aceitar ou recusar mudanças só existem lá.
+- **Renderização idêntica.** Fonte, navegador e tamanho de janela podem diferir um pouco dos do Chromatic.
+
+Então o `ca-diff` diz **antes** de um build do Chromatic se e onde algo mudou, e evita builds que não achariam nada ou que teriam de ser refeitos. A verificação final continua sendo o build do Chromatic, quando a mudança está pronta para o merge.
+
 ## Instalação
 
 1. Clone o repo e crie o comando `ca-diff` (o `npm link` coloca ele no seu `PATH`):
