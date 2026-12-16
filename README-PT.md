@@ -89,6 +89,7 @@ O `ca-diff config` mostra os valores resolvidos. O `.env.sample` descreve todas 
 | `CA_DIFF_KEEP` | `--no-keep` define 0 | 1 mantém os worktrees para a próxima rodada, que só faz um `reset`; 0 remove no fim | `1` |
 | `CA_DIFF_REUSE_OLD` | `--reuse-old` define 1 | 1 reaproveita uma rodada antiga que já está em `CA_DIFF_OUT`, sem capturar de novo. Só com o mesmo spec e a mesma tag | `0` |
 | `CA_DIFF_SKIP_BUILD` | `--skip-build` define 1 | 1 pula o build, quando só os cenários ou os passos mudaram | `0` |
+| `CA_DIFF_OPEN` | `--open <modo>`, `--no-open` define 0 | No fim (macOS): `report` abre o relatório no navegador padrão, `file` abre a pasta no Finder, `0` não abre nada | `report` |
 | `CA_DIFF_WORKTREE_DIR` | | Pasta dos worktrees, relativa ao repo ou absoluta | `worktrees/` ao lado do `ca-diff` |
 | `CA_DIFF_WORKTREE_PREFIX` | | Nome dos worktrees e branches: `<prefixo>-old`, `<prefixo>-new` | `ca-diff` |
 | `CA_DIFF_WORKTREE_SCRIPT` | | Um script do repo, chamado como `<script> new <branch>` e `<script> remove --force <branch>`, que cria os worktrees em `CA_DIFF_WORKTREE_DIR` | |
@@ -142,6 +143,7 @@ Abra o `report.html` no navegador. Para cada snapshot que mudou, ele mostra A, B
 | `ca-diff capture <nome> [ref]` | Captura uma versão (padrão: `local`) como a rodada `<nome>`, com os JPEGs |
 | `ca-diff render <rodada>` | Gera os JPEGs dos arquivos de uma rodada |
 | `ca-diff diff <A> <B> [filtro]` | Compara duas rodadas já capturadas; o filtro mantém os snapshots cujo nome o contém |
+| `ca-diff open [nome]` | Abre uma comparação (sem nome, a mais recente) como o `CA_DIFF_OPEN` diz, ou a pasta de uma rodada. O relatório e a pasta mostrados no fim também são links `file://`: Cmd-clique neles no Terminal ou no iTerm |
 | `ca-diff remove-worktrees` | Remove os worktrees `<prefixo>-old` e `<prefixo>-new` e as branches deles |
 | `ca-diff config` | Mostra a configuração resolvida |
 

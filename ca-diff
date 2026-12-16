@@ -10,6 +10,7 @@
 #   render <run>             render a run's archives to JPEGs
 #   diff <runA> <runB> [filter]
 #                            compare two runs already captured
+#   open [name]              open a comparison (default: the latest) or a run
 #   remove-worktrees         remove the <prefix>-old and <prefix>-new worktrees
 #   config                   print the resolved configuration
 #
@@ -24,6 +25,9 @@
 #   --reuse-old          keep an old run already in --out      [CA_DIFF_REUSE_OLD=1]
 #   --skip-build         skip the app build                    [CA_DIFF_SKIP_BUILD=1]
 #   --no-keep            remove the worktrees at the end       [CA_DIFF_KEEP=0]
+#   --open <report|file> at the end, open the report in the     [CA_DIFF_OPEN]
+#                        browser, or its folder in Finder
+#   --no-open            open nothing at the end               [CA_DIFF_OPEN=0]
 #   --env-file <path>    config file (default: .env here)      [CA_DIFF_ENV_FILE]
 #
 # Each value comes from the option, else from a variable set in the shell,
@@ -34,11 +38,11 @@ CA_DIFF_SELF=${0:A}
 CA_DIFF_HOME=${CA_DIFF_SELF:h}
 export CA_DIFF_HOME
 
-usage() { sed -n '2,29p' $CA_DIFF_SELF | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '2,34p' $CA_DIFF_SELF | sed 's/^# \{0,1\}//'; }
 
 COMMAND=compare
 case ${1:-} in
-  compare|capture|render|diff|remove-worktrees|config) COMMAND=$1; shift ;;
+  compare|capture|render|diff|open|remove-worktrees|config) COMMAND=$1; shift ;;
 esac
 
 POSITIONAL=()
@@ -54,6 +58,8 @@ while [ $# -gt 0 ]; do
     --reuse-old) export CA_DIFF_REUSE_OLD=1; shift ;;
     --skip-build) export CA_DIFF_SKIP_BUILD=1; shift ;;
     --no-keep) export CA_DIFF_KEEP=0; shift ;;
+    --open) export CA_DIFF_OPEN=$2; shift 2 ;;
+    --no-open) export CA_DIFF_OPEN=0; shift ;;
     --env-file) export CA_DIFF_ENV_FILE=${2:A}; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     -*) echo "unknown option: $1"; usage; exit 2 ;;
@@ -77,6 +83,25 @@ fi
 # A run's name: <side>-<ref>, with anything unsafe in a folder name as -
 label() { echo "$1-${2//[^A-Za-z0-9._-]/-}"; }
 
+# Opens a comparison as CA_DIFF_OPEN says: report (in the default browser),
+# file (its folder in Finder) or 0 (nothing). A run has no report: its folder.
+open_result() {
+  local dir=$1
+  case $CA_DIFF_OPEN in
+    0) ;;
+    file) open $dir ;;
+    report)
+      if [ -f $dir/report.html ]; then open $dir/report.html; else open $dir; fi ;;
+    *) echo "CA_DIFF_OPEN must be report, file or 0, not '$CA_DIFF_OPEN'"; return 1 ;;
+  esac
+}
+
+# Compares two runs, then opens the result
+compare_runs() {
+  node $CA_DIFF_HOME/lib/diff.mjs $1 $2 ${3:-} || return
+  open_result "$CA_DIFF_OUT/$1-vs-$2"
+}
+
 case $COMMAND in
   config)
     ca_diff_print_config
@@ -93,7 +118,18 @@ case $COMMAND in
 
   diff)
     [ ${#POSITIONAL} -ge 2 ] || { usage; exit 2; }
-    node $CA_DIFF_HOME/lib/diff.mjs $POSITIONAL
+    compare_runs $POSITIONAL
+    ;;
+
+  open)
+    # Default: the latest comparison (<runA>-vs-<runB>)
+    latest=($CA_DIFF_OUT/*-vs-*(N/om[1]))
+    target=${POSITIONAL[1]:+$CA_DIFF_OUT/$POSITIONAL[1]}
+    target=${target:-${latest[1]:-}}
+    [ -n "$target" ] || { echo "No comparison in $CA_DIFF_OUT yet."; exit 1; }
+    [ -d $target ] || { echo "Not found: $target"; ls $CA_DIFF_OUT 2>/dev/null; exit 1; }
+    [ "$CA_DIFF_OPEN" = 0 ] && CA_DIFF_OPEN=report
+    open_result $target
     ;;
 
   capture)
@@ -130,6 +166,6 @@ case $COMMAND in
       dir=$(ca_diff_checkout_for $ref $side) || exit 1
       ca_diff_capture $run $dir || exit 1
     done
-    node $CA_DIFF_HOME/lib/diff.mjs $(label old $CA_DIFF_OLD) $(label new $CA_DIFF_NEW)
+    compare_runs $(label old $CA_DIFF_OLD) $(label new $CA_DIFF_NEW)
     ;;
 esac

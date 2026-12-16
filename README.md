@@ -89,6 +89,7 @@ Every setting is a `CA_DIFF_*` variable. Each one comes from, in order:
 | `CA_DIFF_KEEP` | `--no-keep` sets 0 | 1 keeps the worktrees for the next run, which then only resets them; 0 removes them at the end | `1` |
 | `CA_DIFF_REUSE_OLD` | `--reuse-old` sets 1 | 1 keeps an old run already in `CA_DIFF_OUT` instead of capturing it again. Only with the same spec and tag | `0` |
 | `CA_DIFF_SKIP_BUILD` | `--skip-build` sets 1 | 1 skips the build, when only scenarios or steps changed | `0` |
+| `CA_DIFF_OPEN` | `--open <mode>`, `--no-open` sets 0 | At the end (macOS): `report` opens the report in the default browser, `file` opens its folder in Finder, `0` opens nothing | `report` |
 | `CA_DIFF_WORKTREE_DIR` | | Folder of the worktrees, relative to the repo or absolute | `worktrees/` next to `ca-diff` |
 | `CA_DIFF_WORKTREE_PREFIX` | | Worktree and branch names: `<prefix>-old`, `<prefix>-new` | `ca-diff` |
 | `CA_DIFF_WORKTREE_SCRIPT` | | A repo script, called as `<script> new <branch>` and `<script> remove --force <branch>`, that makes worktrees in `CA_DIFF_WORKTREE_DIR` | |
@@ -142,6 +143,7 @@ Open `report.html` in a browser. For each snapshot that changed, it shows A, B a
 | `ca-diff capture <name> [ref]` | Captures one version (default: `local`) as run `<name>`, with its JPEGs |
 | `ca-diff render <run>` | Renders a run's archives to JPEGs |
 | `ca-diff diff <runA> <runB> [filter]` | Compares two runs already captured; the filter keeps the snapshots whose name contains it |
+| `ca-diff open [name]` | Opens a comparison (with no name, the latest) as `CA_DIFF_OPEN` says, or a run's folder. The report and folder paths printed at the end are also `file://` links: Cmd-click them in Terminal or iTerm |
 | `ca-diff remove-worktrees` | Removes the `<prefix>-old` and `<prefix>-new` worktrees and their branches |
 | `ca-diff config` | Prints the resolved configuration |
 
