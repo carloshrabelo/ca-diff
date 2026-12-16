@@ -159,8 +159,15 @@ ca-diff "cypress/features/settings/*.feature"
 # Só as mudanças não commitadas: o último commit contra o checkout
 ca-diff --old HEAD "cypress/features/settings/*.feature"
 
-# Duas branches, com variáveis do shell
-CA_DIFF_NEW=feature/new-header CA_DIFF_OLD=main ca-diff
+# Quaisquer duas branches, seja qual for a do checkout: a branch de uma MR contra o alvo dela
+ca-diff --old main --new feature/new-header "cypress/features/settings/*.feature"
+
+# Duas branches de feature, ou uma branch contra uma tag ou um commit
+ca-diff --old feature/a --new feature/b "cypress/features/settings/*.feature"
+ca-diff --old v1.4.0 --new main "cypress/features/settings/*.feature"
+
+# O mesmo, com variáveis do shell
+CA_DIFF_OLD=main CA_DIFF_NEW=feature/new-header ca-diff
 
 # As duas versões ao mesmo tempo, cada uma na sua porta
 ca-diff --parallel "cypress/features/settings/*.feature"
@@ -171,6 +178,8 @@ ca-diff --reuse-old "cypress/features/settings/*.feature"
 # Prepara, builda e captura as refs de novo, mesmo sem mudança
 ca-diff --fresh "cypress/features/settings/*.feature"
 ```
+
+O `--old` e o `--new` aceitam uma branch, uma tag, um commit ou `local`. A branch é lida do `origin` depois de um fetch, então não precisa de checkout e a sua cópia de trabalho fica como está: cada ref roda no seu próprio worktree.
 
 Uma `main` sem mudança não é preparada, buildada nem capturada de novo (veja `CA_DIFF_CACHE`), então uma segunda rodada com o mesmo spec só refaz o lado local.
 
