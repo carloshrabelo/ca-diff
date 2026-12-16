@@ -191,6 +191,7 @@ out/
 ## O que ele muda no repo
 
 - Durante a captura, o arquivo de env do app recebe o spec e a tag da rodada, o `CA_DIFF_ENV_SET`, o `CA_DIFF_ENV_COPY` e, quando a porta muda, o `CA_DIFF_PORT_SET`. O original volta no fim, mesmo depois de erro ou Ctrl-C. Se uma captura for interrompida à força, a `out/.env-backup/` guarda o original até a próxima rodada devolvê-lo.
+- Uma captura por vez em cada `CA_DIFF_OUT`: uma segunda para e mostra qual rodada está em andamento, porque as duas dividiriam os worktrees e os backups de env.
 - Os screenshots do Cypress são apagados depois de cada captura.
 - Para refs, os worktrees `<prefixo>-old` e `<prefixo>-new` e as branches com o mesmo nome. Eles ficam por padrão; o `ca-diff remove-worktrees` remove.
 

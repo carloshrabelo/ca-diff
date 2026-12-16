@@ -114,6 +114,26 @@ open_result() {
   esac
 }
 
+# One capture at a time per out folder: two would share its worktrees and env
+# backups. Also puts back app env files a killed run left edited.
+lock_run() {
+  local lock=$CA_DIFF_OUT/.lock pid
+  mkdir -p $CA_DIFF_OUT
+  if [ -f $lock ] && pid=$(<$lock) && [ "$pid" != $$ ] && kill -0 $pid 2>/dev/null; then
+    echo "Another ca-diff run (pid $pid) is using $CA_DIFF_OUT. Wait for it to end."
+    exit 1
+  fi
+  echo $$ > $lock
+  ca_diff_restore_envs
+}
+
+# At exit: free the lock and, with CA_DIFF_KEEP=0, remove the worktrees
+on_exit() {
+  [ "$(cat $CA_DIFF_OUT/.lock 2>/dev/null)" = $$ ] && rm -f $CA_DIFF_OUT/.lock
+  [ "$CA_DIFF_KEEP" = 0 ] && ca_diff_remove_worktrees
+  return 0
+}
+
 # Kills processes and everything they started
 kill_tree() {
   local pid
@@ -206,27 +226,29 @@ case $COMMAND in
   capture)
     [ ${#POSITIONAL} -ge 1 ] || { usage; exit 2; }
     ref=${POSITIONAL[2]:-local}
-    [ "$CA_DIFF_KEEP" = 0 ] && trap ca_diff_remove_worktrees EXIT INT TERM
+    lock_run
+    trap on_exit EXIT
     git -C $CA_DIFF_REPO fetch -q origin
     dir=$(ca_diff_checkout_for $ref new) || exit 1
-    ca_diff_capture $POSITIONAL[1] $dir
+    ca_diff_capture $POSITIONAL[1] $dir || exit 1
     ;;
 
   compare)
     [ ${#POSITIONAL} -ge 1 ] && export CA_DIFF_SPEC=$POSITIONAL[1]
     [ ${#POSITIONAL} -ge 2 ] && export CA_DIFF_TAG=$POSITIONAL[2]
-    [ "$CA_DIFF_KEEP" = 0 ] && trap ca_diff_remove_worktrees EXIT INT TERM
+    lock_run
+    trap on_exit EXIT
     git -C $CA_DIFF_REPO fetch -q origin || { echo 'git fetch failed'; exit 1; }
 
-    # A local side runs on the repo's own preview port: check it before any capture
+    # A local side runs on the repo's own port: when ca-diff cannot move it,
+    # check it before any worktree setup
     if [ $CA_DIFF_OLD = local ] || [ $CA_DIFF_NEW = local ]; then
-      port=$(ca_diff_port_of $CA_DIFF_REPO)
-      if lsof -nP -iTCP:$port -sTCP:LISTEN >/dev/null 2>&1; then
-        echo "Port $port is in use (a dev server?). The local side would test that server, not this build. Stop it first."
-        exit 1
-      fi
+      ca_diff_pick_port $CA_DIFF_REPO >/dev/null || exit 1
     fi
 
+    # Worktrees first, one at a time (they share the repo's git data), then
+    # one free port per side
+    runs=() dirs=() ports=()
     for side in old new; do
       ref=${(P)${:-CA_DIFF_${(U)side}}}
       run=$(label $side $ref)
