@@ -1,56 +1,34 @@
 /* report.html's look. Cards with a 2px border and a thicker 4px base, rounded
-   corners, Fredoka for titles and Nunito for text. The colours follow the
-   system's light or dark theme; CA_DIFF_REPORT_CSS can change any variable. */
+   corners, Fredoka for titles and Nunito for text, in the colours of a
+   palette (palettes/); CA_DIFF_REPORT_CSS can change any variable. */
 :root {
   color-scheme: light dark;
-  /* Light: a blue-grey page, white panels, neutral text and a blue for what
-     you act on */
-  --bg: #eff6fa;
-  --surface: #ffffff;
-  --surface-muted: #e7f2f8;
-  --selected: #d3e6f3;
-  --border: #d4d9e1;
-  --fg: #21262d;
-  --fg-muted: #505d6d;
-  --heading: #003756;
-  --brand: #005e98;
-  --brand-fg: #ffffff;
-  --brand-shadow: #003756;
-  --brand-ink: #005e98;
-  --focus: #93c3e1;
-  --changed: #b9231a;
-  --changed-fg: #ffffff;
-  --accent: #005e98;
-  --new: #276b52;
-  --new-fg: #ffffff;
-  --neutral: #e7eaf0;
-  --neutral-fg: #21262d;
+  /* The colours come from the palette (palettes/*.css, --p-*), which follows
+     the system's light or dark theme; this says where each one goes */
+  --bg: var(--p-page);
+  --surface: var(--p-surface);
+  --surface-muted: var(--p-surface-muted);
+  --selected: var(--p-selected);
+  --border: var(--p-line);
+  --fg: var(--p-ink);
+  --fg-muted: var(--p-ink-muted);
+  --heading: var(--p-heading);
+  --brand: var(--p-primary);
+  --brand-fg: var(--p-on-primary);
+  --brand-shadow: var(--p-primary-deep);
+  --brand-ink: var(--p-on-soft);
+  --focus: var(--p-focus);
+  --changed: var(--p-negative);
+  --changed-fg: var(--p-on-negative);
+  --accent: var(--p-on-soft);
+  --new: var(--p-positive);
+  --new-fg: var(--p-on-positive);
+  --neutral: var(--p-neutral);
+  --neutral-fg: var(--p-on-neutral);
   --radius: 16px;
   --gap: 16px;
   --font: 'Nunito Variable', 'Nunito', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Fredoka Variable', 'Fredoka', var(--font);
-}
-/* Dark: the same hues on a navy page */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1c2736;
-    --surface: #21262d;
-    --surface-muted: #39424d;
-    --selected: #004a76;
-    --border: #505d6d;
-    --fg: #f6f7f9;
-    --fg-muted: #bec6d1;
-    --heading: #c7dff0;
-    --brand: #0170ba;
-    --brand-shadow: #003756;
-    --brand-ink: #93c3e1;
-    --focus: #3189c4;
-    --changed: #d82f24;
-    --accent: #93c3e1;
-    --new: #2f8464;
-    --neutral: #505d6d;
-    --neutral-fg: #f6f7f9;
-  }
 }
 
 * { box-sizing: border-box; }
@@ -370,7 +348,7 @@ body.focus.show-diff[data-axis="v"] .swipe-box.near-handle { cursor: ns-resize; 
   color: var(--fg);
   box-shadow: 0 8px 24px rgb(0 0 0 / .18);
 }
-.theme-menu button {
+.themes button {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -384,8 +362,49 @@ body.focus.show-diff[data-axis="v"] .swipe-box.near-handle { cursor: ns-resize; 
   text-align: left;
   cursor: pointer;
 }
-.theme-menu button:hover { background: var(--surface-muted); }
-.theme-menu [aria-checked="true"] { background: var(--selected); color: var(--brand-ink); }
+.themes button:hover { background: var(--surface-muted); }
+.theme-menu [aria-pressed="true"] { background: var(--selected); color: var(--brand-ink); }
+.themes { display: grid; gap: 2px; }
+/* The colours: a dropdown under the themes, each palette with its swatch
+   (in browsers that style a select's options; a plain list elsewhere) */
+.palette {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 8px 10px 4px;
+  border-top: 2px solid var(--border);
+  color: var(--fg-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+.palette select {
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--fg);
+  font: 600 15px/1.2 var(--font);
+  cursor: pointer;
+}
+@supports (appearance: base-select) {
+  .palette select, .palette ::picker(select) { appearance: base-select; }
+  .palette select > button { display: flex; align-items: center; gap: 12px; }
+  .palette selectedcontent, .palette option { display: flex; align-items: center; gap: 12px; }
+  .palette ::picker(select) {
+    padding: 4px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--fg);
+    box-shadow: 0 8px 24px rgb(0 0 0 / .18);
+  }
+  .palette option { padding: 6px 8px; border-radius: 8px; font: 600 15px/1.2 var(--font); }
+  .palette option:is(:hover, :focus-visible) { background: var(--surface-muted); }
+  .palette option:checked { background: var(--selected); color: var(--brand-ink); }
+  .palette option::checkmark { display: none; }
+}
 .swatch {
   flex-shrink: 0;
   width: 40px;
@@ -433,23 +452,23 @@ body.focus.show-diff[data-axis="v"] .swipe-box.near-handle { cursor: ns-resize; 
 @starting-style {
   .theme-menu:popover-open { opacity: 0; scale: .85; translate: 0 12px; }
 }
-.theme-menu:popover-open button { animation: menu-item-in .3s ease-out both; }
-.theme-menu:popover-open button:nth-child(2) { animation-delay: .04s; }
-.theme-menu:popover-open button:nth-child(3) { animation-delay: .08s; }
-.theme-menu:popover-open button:nth-child(n + 4) { animation-delay: .12s; }
+.theme-menu:popover-open .themes button { animation: menu-item-in .3s ease-out both; }
+.theme-menu:popover-open .themes button:nth-child(2) { animation-delay: .04s; }
+.theme-menu:popover-open .themes button:nth-child(3) { animation-delay: .08s; }
+.theme-menu:popover-open .themes button:nth-child(n + 4) { animation-delay: .12s; }
 @keyframes menu-item-in {
   from { opacity: 0; translate: 8px 0; }
 }
 .theme-menu .swatch { transition: scale .2s cubic-bezier(.34, 1.56, .64, 1); }
-.theme-menu button:hover .swatch { scale: 1.12; }
+.themes button:hover .swatch { scale: 1.12; }
 @media (prefers-reduced-motion: reduce) {
   .fab,
   .fab .icon,
   .theme-menu,
-  .theme-menu button,
+  .themes button,
   .theme-menu .swatch { animation: none !important; transition: none !important; }
   .fab:hover,
-  .theme-menu button:hover .swatch { scale: none; }
+  .themes button:hover .swatch { scale: none; }
 }
 
 /* Party: the changed pixels swing to the opposite hue and fade a little; each

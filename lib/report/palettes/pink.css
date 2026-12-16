@@ -1,0 +1,60 @@
+/* Palette: pink. Cream, black ink and a soft pink, after retroui.io.
+   Only colours (--p-*); the themes say where each one goes. */
+:root {
+  --p-page: #ffffff;
+  --p-surface: #ffffff;
+  --p-surface-muted: #fefcd0;
+  --p-selected: #f3e0ee;
+  --p-soft: #fefcd0;
+  --p-soft-hover: #f6f1b4;
+  --p-on-soft: #7a3a6d;
+  --p-line: #e8dfe6;
+  --p-line-strong: #000000;
+  --p-ink: #000000;
+  --p-ink-muted: #5c4a57;
+  --p-heading: #000000;
+  --p-primary: #c381b5;
+  --p-primary-hover: #b06aa2;
+  --p-primary-deep: #7a3a6d;
+  --p-on-primary: #fefcd0;
+  --p-focus: #c381b5;
+  --p-negative: #e04f5f;
+  --p-on-negative: #fefcd0;
+  --p-positive: #4f9a46;
+  --p-on-positive: #fefcd0;
+  --p-neutral: #fefcd0;
+  --p-on-neutral: #000000;
+  --p-shadow: #000000;
+  --p-header: #c381b5;
+  --p-on-header: #fefcd0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --p-page: #2a1f29;
+    --p-surface: #382a36;
+    --p-surface-muted: #4a3747;
+    --p-selected: #5e3d58;
+    --p-soft: #5e3d58;
+    --p-soft-hover: #6e4a67;
+    --p-on-soft: #f0bde6;
+    --p-line: #5e4a5a;
+    --p-line-strong: #8a7186;
+    --p-ink: #fefcd0;
+    --p-ink-muted: #d8c8d2;
+    --p-heading: #fefcd0;
+    --p-primary: #c381b5;
+    --p-primary-hover: #d496c7;
+    --p-primary-deep: #7a3a6d;
+    --p-on-primary: #1b1219;
+    --p-focus: #f0bde6;
+    --p-negative: #f06272;
+    --p-on-negative: #1b1219;
+    --p-positive: #6fbf65;
+    --p-on-positive: #1b1219;
+    --p-neutral: #4a3747;
+    --p-on-neutral: #fefcd0;
+    --p-shadow: #000000;
+    --p-header: #1b1219;
+    --p-on-header: #f0bde6;
+  }
+}

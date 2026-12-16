@@ -1,0 +1,61 @@
+/* Palette: blue. The design system's colours: a blue-grey page, white panels,
+   neutral text, its blue for what you act on.
+   Only colours (--p-*); the themes say where each one goes. */
+:root {
+  --p-page: #eff6fa;
+  --p-surface: #ffffff;
+  --p-surface-muted: #e7f2f8;
+  --p-selected: #d3e6f3;
+  --p-soft: #c7dff0;
+  --p-soft-hover: #93c3e1;
+  --p-on-soft: #005e98;
+  --p-line: #d4d9e1;
+  --p-line-strong: #21262d;
+  --p-ink: #21262d;
+  --p-ink-muted: #505d6d;
+  --p-heading: #003756;
+  --p-primary: #005e98;
+  --p-primary-hover: #004a76;
+  --p-primary-deep: #003756;
+  --p-on-primary: #ffffff;
+  --p-focus: #93c3e1;
+  --p-negative: #b9231a;
+  --p-on-negative: #ffffff;
+  --p-positive: #276b52;
+  --p-on-positive: #ffffff;
+  --p-neutral: #e7eaf0;
+  --p-on-neutral: #21262d;
+  --p-shadow: #21262d;
+  --p-header: #1c2736;
+  --p-on-header: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --p-page: #1c2736;
+    --p-surface: #21262d;
+    --p-surface-muted: #39424d;
+    --p-selected: #004a76;
+    --p-soft: #003756;
+    --p-soft-hover: #004a76;
+    --p-on-soft: #93c3e1;
+    --p-line: #505d6d;
+    --p-line-strong: #687789;
+    --p-ink: #f6f7f9;
+    --p-ink-muted: #bec6d1;
+    --p-heading: #c7dff0;
+    --p-primary: #0170ba;
+    --p-primary-hover: #005e98;
+    --p-primary-deep: #003756;
+    --p-on-primary: #ffffff;
+    --p-focus: #3189c4;
+    --p-negative: #d82f24;
+    --p-on-negative: #ffffff;
+    --p-positive: #2f8464;
+    --p-on-positive: #ffffff;
+    --p-neutral: #505d6d;
+    --p-on-neutral: #f6f7f9;
+    --p-shadow: #000000;
+    --p-header: #13202d;
+    --p-on-header: #ffffff;
+  }
+}

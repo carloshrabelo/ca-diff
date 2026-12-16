@@ -1,76 +1,55 @@
 /* Theme: Retro: Neo Retro (themes/neo-retro.css) with retroui.io's pixel font
    (Pixelify Sans) and page (a faint grid), and pixel icons (Pixelarticons), in
-   the design system's colours. Only what changes on top of report.css; it
+   the colours of the palette. Only what changes on top of report.css; it
    follows the system's light or dark theme. */
 :root {
   color-scheme: light dark;
-  /* After neobrutalism.com with a pixel font, in the design system's colours */
-  --bg: #ffffff;
+  /* After neobrutalism.com, in the colours of the palette (palettes/) */
   --grid: rgb(80 93 109 / .08);
-  --surface: #ffffff;
-  --surface-muted: #e7f2f8;
-  --selected: #c7dff0;
-  --border: #21262d;
-  --fg: #21262d;
-  --fg-muted: #505d6d;
-  --heading: #21262d;
-  --brand: #005e98;
-  --brand-fg: #ffffff;
-  --brand-shadow: #21262d;
-  --brand-ink: #005e98;
-  --focus: #21262d;
-  --changed: #d82f24;
-  --changed-fg: #ffffff;
-  --accent: #0170ba;
-  --new: #5bc9a4;
-  --new-fg: #21262d;
-  --neutral: #e7eaf0;
-  --neutral-fg: #21262d;
-  --shadow-color: #21262d;
+  --bg: var(--p-surface);
+  --surface: var(--p-surface);
+  --surface-muted: var(--p-surface-muted);
+  --selected: var(--p-soft);
+  --border: var(--p-line-strong);
+  --fg: var(--p-ink);
+  --fg-muted: var(--p-ink-muted);
+  --heading: var(--p-ink);
+  --brand: var(--p-primary);
+  --brand-fg: var(--p-on-primary);
+  --brand-shadow: var(--p-line-strong);
+  --brand-ink: var(--p-on-soft);
+  --focus: var(--p-line-strong);
+  --changed: var(--p-negative);
+  --changed-fg: var(--p-on-negative);
+  --accent: var(--p-primary);
+  --new: var(--p-positive);
+  --new-fg: var(--p-on-positive);
+  --neutral: var(--p-neutral);
+  --neutral-fg: var(--p-on-neutral);
+  --shadow-color: var(--p-shadow);
   --radius: 0px;
   --shadow: 4px 4px 0 0 var(--shadow-color);
   --shadow-sm: 2px 2px 0 0 var(--shadow-color);
   --shadow-lg: 6px 6px 0 0 var(--shadow-color);
   /* Buttons in the design system's variants: primary, secondary, tertiary */
-  --button-primary: #005e98;
-  --button-primary-hover: #004a76;
-  --button-primary-fg: #ffffff;
-  --button-secondary: #c7dff0;
-  --button-secondary-hover: #93c3e1;
-  --button-secondary-fg: #005e98;
-  --button-tertiary-hover: #c7dff0;
-  --button-tertiary-fg: #005e98;
+  --button-primary: var(--p-primary);
+  --button-primary-hover: var(--p-primary-hover);
+  --button-primary-fg: var(--p-on-primary);
+  --button-secondary: var(--p-soft);
+  --button-secondary-hover: var(--p-soft-hover);
+  --button-secondary-fg: var(--p-on-soft);
+  --button-tertiary-hover: var(--p-soft);
+  --button-tertiary-fg: var(--p-on-soft);
   --gap: 16px;
   --font: 'Pixelify Sans Variable', 'Pixelify Sans', ui-monospace, monospace;
   --font-display: var(--font);
 }
 
+/* Dark: the cards a step lighter than the page */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #21262d;
-    --surface: #39424d;
-    --surface-muted: #505d6d;
-    --selected: #003756;
-    --border: #687789;
-    --fg: #f6f7f9;
-    --fg-muted: #bec6d1;
-    --heading: #f6f7f9;
-    --brand: #0170ba;
-    --brand-ink: #93c3e1;
-    --focus: #5ea4d4;
-    --changed: #f85a4b;
-    --changed-fg: #21262d;
-    --neutral: #505d6d;
-    --neutral-fg: #f6f7f9;
-    --shadow-color: #000000;
-    --button-primary: #0170ba;
-    --button-primary-hover: #005e98;
-    --button-secondary: #003756;
-    --button-secondary-hover: #004a76;
-    --button-secondary-fg: #c7dff0;
-    --button-tertiary-hover: #003756;
-    --button-tertiary-fg: #93c3e1;
     --grid: rgb(246 247 249 / .05);
+    --surface: var(--p-surface-muted);
   }
 }
 
@@ -218,10 +197,14 @@ body {
 }
 .fab:active { translate: 4px 4px; box-shadow: none; }
 .theme-menu { border: 2px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
-.theme-menu button { border-radius: var(--radius); }
-.theme-menu button:hover { background: var(--button-tertiary-hover); }
-.theme-menu [aria-checked="true"] { background: var(--button-secondary); color: var(--button-secondary-fg); }
+.themes button { border-radius: var(--radius); }
+.themes button:hover { background: var(--button-tertiary-hover); }
+.theme-menu [aria-pressed="true"] { background: var(--button-secondary); color: var(--button-secondary-fg); }
 .swatch { border-radius: var(--radius); }
+.palette { border-top-color: var(--border); }
+.palette select, .palette ::picker(select) { border-color: var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.palette option { border-radius: var(--radius); }
+.palette option:checked { background: var(--button-secondary); color: var(--button-secondary-fg); }
 
 /* Pixel icons (Pixelarticons) instead of Phosphor's. They are drawn on a grid
    of 2 in 24x24, so they stay sharp at 24px or 12px */
