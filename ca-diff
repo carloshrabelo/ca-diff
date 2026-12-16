@@ -12,6 +12,7 @@
 #                            compare two runs already captured
 #   open [name]              open a comparison (default: the latest) or a run
 #   status                   the stage of each version in the run in progress
+#   skill install|uninstall  add or remove the Claude Code skill (~/.claude/skills)
 #   remove-worktrees         remove the <prefix>-old and <prefix>-new worktrees
 #   config                   print the config file and the resolved values
 #   config set <KEY> <value> save a value in the config file (KEY: OLD or CA_DIFF_OLD)
@@ -54,7 +55,7 @@ usage() { sed -n '2,/^\[ -z/p' $CA_DIFF_SELF | sed '$d; s/^# \{0,1\}//'; }
 
 # The command is the first word that is not an option, so options may come
 # before it (ca-diff --no-open diff a b)
-COMMANDS=(compare capture render diff open status remove-worktrees config)
+COMMANDS=(compare capture render diff open status skill remove-worktrees config)
 COMMAND=
 
 POSITIONAL=()
@@ -95,7 +96,7 @@ source $CA_DIFF_HOME/lib/worktree.zsh
 source $CA_DIFF_HOME/lib/capture.zsh
 source $CA_DIFF_HOME/lib/status.zsh
 
-if [[ $COMMAND != (config|open|status) ]] && { [ -z "$CA_DIFF_REPO" ] || [ ! -e "$CA_DIFF_REPO/.git" ]; }; then
+if [[ $COMMAND != (config|open|status|skill) ]] && { [ -z "$CA_DIFF_REPO" ] || [ ! -e "$CA_DIFF_REPO/.git" ]; }; then
   ca_diff_say "" fail "No repo to test: ca-diff config set REPO <path>, or pass --repo <path>."
   exit 1
 fi
@@ -231,6 +232,24 @@ case $COMMAND in
 
   status)
     ca_diff_print_status
+    ;;
+
+  skill)
+    # A link, so a git pull updates the skill too
+    link=${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills/ca-diff
+    case ${POSITIONAL[1]:-install} in
+      install)
+        if [ -e $link ] && [ ! -L $link ]; then
+          ca_diff_say "" fail "$link exists and is not ca-diff's link: move it away first."; exit 1
+        fi
+        mkdir -p ${link:h}
+        ln -sfn $CA_DIFF_HOME/skills/ca-diff $link
+        ca_diff_say "" ok "Claude Code skill installed: $link -> $CA_DIFF_HOME/skills/ca-diff"
+        echo "New Claude Code sessions load it; in a running one, it shows after a restart." ;;
+      uninstall)
+        [ -L $link ] && rm $link && ca_diff_say "" ok "Removed $link" || echo "No ca-diff skill at $link." ;;
+      *) usage; exit 2 ;;
+    esac
     ;;
 
   open)

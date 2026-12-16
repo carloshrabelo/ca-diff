@@ -65,6 +65,7 @@ Each version serves its build on a port of its own: a worktree's, or for `local`
    ```
 
 3. Check the result with `ca-diff config`.
+4. Optional: `ca-diff skill install`, so Claude Code can run it for you (see [With Claude Code](#with-claude-code)).
 
 You need:
 - macOS, zsh, Node.js 18 or later and git;
@@ -195,6 +196,7 @@ The report opens in your browser at the end (`CA_DIFF_OPEN`; `--no-open` to skip
 | `ca-diff diff <runA> <runB> [filter]` | Compares two runs already captured; the filter keeps the snapshots whose name contains it |
 | `ca-diff open [name]` | Opens a comparison (with no name, the latest) as `CA_DIFF_OPEN` says, or a run's folder. The report and folder paths printed at the end are also `file://` links: Cmd-click them in Terminal or iTerm |
 | `ca-diff status` | The stage of each version in the run in progress (or the last one), with its time and port. Useful from another terminal |
+| `ca-diff skill install` / `uninstall` | Adds or removes the Claude Code skill: see [With Claude Code](#with-claude-code) |
 | `ca-diff remove-worktrees` | Removes the `<prefix>-old` and `<prefix>-new` worktrees and their branches |
 | `ca-diff config …` | See [Configuration](#configuration) |
 
@@ -253,6 +255,16 @@ A difference can be rendering noise: an animation frame, a skeleton, or a font t
 3. A difference between the old and the new version that does not show up between `a` and `b` comes from the change.
 
 A few scattered pixels are usually antialiasing. A whole area in red on the map is usually a real change or a different state (loading, animation). A higher `CA_DIFF_SETTLE_MS` gives slow states more time.
+
+## With Claude Code
+
+`ca-diff` comes with a [Claude Code](https://claude.com/claude-code) skill. Install it once:
+
+```sh
+ca-diff skill install     # links skills/ca-diff into ~/.claude/skills
+```
+
+Then, in any Claude Code session (in the app's repo, for example), ask things like "compare my changes with main", "what does MR 123 change visually?" or "how is the comparison going?". Claude builds the command (an MR's branch against its target, with only the specs it touches), runs it in the background, reports each stage with `ca-diff status`, and at the end says which snapshots changed, which scenarios failed and where the `a.jpg`, `b.jpg` and `diff.jpg` to attach to an MR are. The link means a `git pull` updates the skill too; `ca-diff skill uninstall` removes it.
 
 ## Limitations
 

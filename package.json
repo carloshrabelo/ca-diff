@@ -10,6 +10,7 @@
   "files": [
     "ca-diff",
     "lib",
+    "skills",
     ".env.sample"
   ],
   "engines": {
