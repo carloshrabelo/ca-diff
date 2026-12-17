@@ -170,3 +170,35 @@ body:not(.show-diff) .diff-group { border-width: 0; padding: 5px; }
 .segmented .inner .icon.outline { width: 16px; height: 16px; }
 .ref .icon.outline { width: 1em; height: 1em; }
 .fab .icon.outline { width: 24px; height: 24px; }
+
+/* The review bar: the design system's inputs (1px, 8px corners, 40px) and a
+   the verdict and toggle buttons, a verdict pressed in its badge colours */
+.toolbar input[type="search"], .toolbar select {
+  height: 32px;
+  border-width: 1px;
+  border-radius: var(--radius);
+  font-weight: 400;
+}
+.toolbar .seg-button { height: 32px; }
+.toolbar .sort { font-weight: 600; }
+.verdict, .toggle {
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  transition: var(--fade);
+}
+.toggle { width: 28px; }
+.verdict:hover { border-color: var(--hue); background: color-mix(in srgb, var(--hue) 10%, var(--surface)); }
+.verdict[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--hue) 55%, var(--surface));
+  background: color-mix(in srgb, var(--hue) 14%, var(--surface));
+  color: color-mix(in srgb, var(--hue) 75%, var(--fg));
+}
+.tag { height: 28px; border-width: 1px; border-radius: var(--radius-sm); font-weight: 600; }
+.tag .count { border-radius: var(--radius-sm); }
+.card.approved, .card.rejected { border-color: var(--border); }
+.card.approved { box-shadow: var(--shadow-xs), inset 4px 0 0 var(--new); }
+.card.rejected { box-shadow: var(--shadow-xs), inset 4px 0 0 var(--changed); }
+kbd { border-bottom-width: 1px; border-radius: var(--radius-sm); }
+.card.current { outline: 2px solid var(--brand); outline-offset: 2px; }

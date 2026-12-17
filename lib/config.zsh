@@ -53,7 +53,7 @@ CA_DIFF_KEYS=(
   SPEC_VAR TAG_VAR ENV_SET ENV_COPY PORT_VAR PORT PORT_SET
   WORKTREE_SCRIPT WORKTREE_DIR WORKTREE_PREFIX WORKTREE_SETUP
   OUT MAX_AGE_DAYS OLD NEW SPEC TAG KEEP REUSE_OLD SKIP_BUILD CACHE OPEN PARALLEL
-  CHROME VIEWPORT JPEG_QUALITY SETTLE_MS REPORT_CSS REPORT_THEME REPORT_PALETTE COLORS
+  CHROME VIEWPORT JPEG_QUALITY SETTLE_MS TOLERANCE MIN_PIXELS REPORT_CSS THEME PALETTE COLORS
 )
 
 # The repo to test: default, the git checkout ca-diff is run from
@@ -101,12 +101,16 @@ CA_DIFF_KEYS=(
 : ${CA_DIFF_VIEWPORT:=1920x1080}
 : ${CA_DIFF_JPEG_QUALITY:=90}
 : ${CA_DIFF_SETTLE_MS:=1000}
+# Noise: how far a pixel's channels may differ (0-255) and still count as the
+# same, and how few changed pixels a snapshot may have and still count as the same
+: ${CA_DIFF_TOLERANCE:=0}
+: ${CA_DIFF_MIN_PIXELS:=0}
 # A stylesheet for report.html, after its own: a file (inlined) or a URL
 : ${CA_DIFF_REPORT_CSS:=}
 # The theme report.html opens with: mochi, or a file in lib/report/themes/
-: ${CA_DIFF_REPORT_THEME:=mochi}
+: ${CA_DIFF_THEME:=mochi}
 # The colours report.html opens with: a file in lib/report/palettes/
-: ${CA_DIFF_REPORT_PALETTE:=blue}
+: ${CA_DIFF_PALETTE:=blue}
 # Colour per role, "old=36:new=33" (see lib/ui.zsh)
 : ${CA_DIFF_COLORS:=}
 export CA_DIFF_COLORS

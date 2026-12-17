@@ -69,13 +69,15 @@ h1 .vs { color: var(--fg-muted); font-size: 20px; }
 
 /* Phosphor icons, in the text colour */
 .icon { width: 20px; height: 20px; flex-shrink: 0; }
+/* An icon's versions sit in a wrapper that takes no box (ui/html.js) */
+.icons { display: contents; }
 /* The pixel and outline icons only show in a theme that asks for them */
 .icon:is(.pixel, .outline) { display: none; }
 
 
 /* Segmented, soft: exclusive options side by side in a frame; the chosen one
    in brand text on a pill of the selected colour that slides to it
-   (report.js) */
+   (ui/header.js) */
 .segmented {
   position: relative;
   display: inline-flex;
@@ -193,6 +195,16 @@ body:not(.show-diff) .diff-group .tool {
   visibility: hidden;
   transition: max-width .35s ease-in, padding .35s ease-in, margin .35s ease-in, opacity .2s, visibility 0s .35s;
 }
+/* The Onion option's slider: how much of A shows over B */
+.segmented .onion-range {
+  position: static;
+  opacity: 1;
+  pointer-events: auto;
+  width: 72px;
+  margin: 0 10px 0 2px;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
 body[data-axis="h"] #axis [data-icon="v"],
 body[data-axis="v"] #axis [data-icon="h"] { display: none; }
 
@@ -290,7 +302,7 @@ body:not(.show-diff) .layers .marks-under { display: none; }
 .layers .marks-under { filter: brightness(0) invert(1) drop-shadow(0 0 2px #ffffff80) drop-shadow(0 0 6px #ffffff); }
 
 /* Focus: B goes grey and dark under the changed pixels, and
-   over the images the pointer becomes a magnifier (.lens, moved by report.js) */
+   over the images the pointer becomes a magnifier (.lens, ui/lens.js) */
 body.focus.show-diff .layers > img:first-child { filter: saturate(0) brightness(35%); transition: filter .2s; }
 body.focus.show-diff .layers { cursor: none; }
 body.focus.show-diff .swipe-box.near-handle { cursor: ew-resize; }
@@ -317,6 +329,141 @@ body.focus.show-diff[data-axis="v"] .swipe-box.near-handle { cursor: ns-resize; 
 .lens.on-b .lens-image { filter: saturate(0) brightness(35%); }
 .lens .lens-under { filter: brightness(0) invert(1) drop-shadow(0 0 2px #ffffff80) drop-shadow(0 0 6px #ffffff); }
 .lens:not(.on-b) .lens-marks { display: none; }
+
+/* The review bar, under the controls: the filter, the sort, the status tags,
+   the count of reviewed cards and the keys */
+.toolbar {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 14px;
+}
+.toolbar input[type="search"] {
+  width: min(320px, 100%);
+  height: 36px;
+  padding: 0 12px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--fg);
+  font: 600 14px/1 var(--font);
+}
+.toolbar .sort { display: inline-flex; align-items: center; gap: 8px; color: var(--fg-muted); font-weight: 700; }
+.toolbar select {
+  height: 36px;
+  padding: 0 8px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--fg);
+  font: 600 14px/1 var(--font);
+  cursor: pointer;
+}
+.progress { color: var(--fg-muted); font-weight: 700; }
+.progress.done { color: var(--new); }
+.keys { margin-left: auto; color: var(--fg-muted); font-size: 12px; }
+kbd {
+  display: inline-block;
+  min-width: 18px;
+  margin-right: 2px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--surface);
+  font: 700 11px/16px ui-monospace, monospace;
+  text-align: center;
+}
+@media (max-width: 1100px) { .keys { display: none; } }
+
+/* The status tags: one per status (To review, Approved, Rejected), with its
+   count; pressed shows the cards with that status, unpressed hides them */
+.tags { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.tag {
+  --hue: var(--fg-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 6px 0 10px;
+  border: 2px dashed var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg-muted);
+  font: 700 13px/1 var(--font);
+  cursor: pointer;
+  transition: background-color .2s, border-color .2s, color .2s;
+}
+.tag.approved { --hue: var(--new); }
+.tag.rejected { --hue: var(--changed); }
+.tag .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--hue); opacity: .5; }
+.tag .count {
+  min-width: 20px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  text-align: center;
+}
+.tag:hover { border-color: var(--hue); color: var(--fg); }
+.tag[aria-pressed="true"] {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--hue) 55%, var(--surface));
+  background: color-mix(in srgb, var(--hue) 14%, var(--surface));
+  color: var(--fg);
+}
+.tag[aria-pressed="true"] .dot { opacity: 1; }
+.tag[aria-pressed="false"] :is(.count) { opacity: .6; }
+
+/* A card is an accordion: its head ends in Approve, Reject and the toggle;
+   closed, it folds to its head. A verdict closes the card, and colours its
+   border; the current card (keys j, k) has a ring in the focus colour. */
+.card-actions { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+/* The link to with_diff.jpg, the image for a merge request */
+.mr-image { margin-right: 6px; color: var(--fg-muted); font-size: 13px; font-weight: 700; }
+.mr-image:hover { color: var(--brand-ink); }
+.verdict {
+  --hue: var(--new);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--fg-muted);
+  font: 700 13px/1 var(--font);
+  cursor: pointer;
+  transition: color .2s, background-color .2s, border-color .2s;
+}
+.verdict.rejected { --hue: var(--changed); }
+.verdict .icon { width: 16px; height: 16px; }
+.verdict:hover { border-color: var(--hue); color: var(--fg); }
+.verdict[aria-pressed="true"] { border-color: var(--hue); background: var(--hue); color: var(--new-fg); }
+.verdict.rejected[aria-pressed="true"] { color: var(--changed-fg); }
+.toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.toggle:hover { background: var(--surface-muted); color: var(--fg); }
+.toggle .icon { width: 18px; height: 18px; transition: rotate .25s ease-out; }
+.toggle[aria-expanded="false"] .icon { rotate: -90deg; }
+.card.closed .card-head { margin-bottom: -16px; border-radius: var(--radius); }
+.card.closed:is(.approved, .rejected) h2 { opacity: .7; }
+.card.approved { border-color: color-mix(in srgb, var(--new) 60%, var(--border)); }
+.card.rejected { border-color: color-mix(in srgb, var(--changed) 60%, var(--border)); }
+.card.current { outline: 3px solid var(--focus); outline-offset: 3px; }
+@media print { .toolbar, .card-actions { display: none; } }
 
 /* The theme switcher: a round button at the bottom right (the FAB) and its
    menu, one item per theme with a swatch of its page, brand and border colours
@@ -520,10 +667,11 @@ body:not(.show-diff) .with-diff { display: none; }
 .row.solo { justify-content: center; }
 .row.solo figure { flex: 0 1 50%; }
 
-/* Views: A and B side by side, or one swipe in their place, A left of the
-   divider and B right of it */
-body[data-view="side"] figure.swipe,
-body[data-view="swipe"] .row:not(.solo) :is(figure.a, figure.b) { display: none; }
+/* Views: A and B side by side; one swipe in their place, A left of the
+   divider and B right of it; or one onion skin, A see-through over B */
+body[data-view="side"] :is(figure.swipe, figure.onion),
+body[data-view="swipe"] .row:not(.solo) :is(figure.a, figure.b, figure.onion),
+body[data-view="onion"] .row:not(.solo) :is(figure.a, figure.b, figure.swipe) { display: none; }
 /* V: the swipe is cut across, old above and new below */
 body[data-axis="v"] .swipe-box { cursor: ns-resize; }
 body[data-axis="v"] .swipe-box .swipe-top { clip-path: inset(0 0 calc(100% - var(--pos)) 0); }
@@ -533,10 +681,24 @@ body[data-axis="v"] .swipe figcaption > .side:first-child::before { content: "â†
 body[data-axis="v"] .swipe figcaption > .side:last-child::before { content: "â†“"; }
 /* The swipe fits on the screen under the headers (the captures are 16:9), at
    most 1200px wide, centred */
-figure.swipe {
+figure:is(.swipe, .onion) {
   max-width: min(1200px, calc((100vh - var(--header-h, 0px) - 150px) * 16 / 9));
   margin-inline: auto;
 }
+/* Onion skin: A over B, as see-through as the Onion slider says (--onion, set
+   by ui/state.js), and the changed pixels on top */
+figure.onion figcaption { display: flex; align-items: center; gap: 8px; }
+figure.onion .over { color: var(--fg-muted); font-size: 14px; }
+.onion-box .onion-top {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  border-color: transparent;
+  background: transparent;
+  opacity: var(--onion, .5);
+  pointer-events: none;
+}
+body.focus.show-diff .onion-box .onion-top { filter: saturate(0) brightness(35%); }
 figure.swipe figcaption { display: flex; justify-content: space-between; gap: 12px; }
 body[data-axis="v"] .swipe figcaption .side::before { color: var(--fg-muted); font-weight: 700; }
 .swipe-box {
@@ -588,6 +750,9 @@ body[data-axis="v"] .swipe figcaption .side::before { color: var(--fg-muted); fo
   .row { flex-direction: column; }
   .row.solo figure { flex-basis: auto; }
 }
+/* Reduced motion: no transitions. (Not a tiny duration: with
+   transition-property's default, all, that would make every change on the
+   page land a frame late.) */
 @media (prefers-reduced-motion: reduce) {
-  * { transition-duration: .01ms !important; }
+  *, *::before, *::after { transition: none !important; }
 }

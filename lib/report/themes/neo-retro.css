@@ -195,3 +195,21 @@ body:not(.show-diff) .diff-group .tool { border-width: 0; box-shadow: none; }
 .palette select, .palette ::picker(select) { border-color: var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
 .palette option { border-radius: var(--radius); }
 .palette option:checked { background: var(--button-secondary); color: var(--button-secondary-fg); }
+
+/* The review bar and the card's buttons: flat boxes with a hard shadow */
+.toolbar input[type="search"], .toolbar select, .verdict, .toggle {
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.verdict:hover, .toggle:hover { background: var(--button-tertiary-hover); color: var(--fg); }
+.verdict[aria-pressed="true"] { border-color: var(--border); }
+.tag { border-radius: var(--radius); }
+.tag[aria-pressed="true"] { border-color: var(--border); box-shadow: var(--shadow-sm); }
+.tag .count { border-radius: var(--radius); }
+kbd { border-color: var(--border); border-radius: var(--radius); }
+.card.current { outline: 3px solid var(--border); outline-offset: 4px; }
+.card.approved, .card.rejected { border-color: var(--border); }
+.card.approved { box-shadow: var(--shadow), inset 6px 0 0 var(--new); }
+.card.rejected { box-shadow: var(--shadow), inset 6px 0 0 var(--changed); }
+.segmented .option:has(:checked) .onion-range { accent-color: var(--button-primary-fg); }

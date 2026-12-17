@@ -36,7 +36,7 @@ When the user asks how it is going, or when you check in, run `ca-diff status` a
 From the end of the output:
 - how many snapshots differ, and which (`<Story>: N pixels differ`, `only in <run>`);
 - **failing scenarios** (`some scenarios failed`) on either side. A failing scenario takes no snapshot, so it hides changes. If it fails on the old side too, it is the environment, not the change: say so;
-- the report's path. It opens in the browser unless `--no-open`; `ca-diff open` reopens the latest. In it, Baseline (A, the old side) and Latest (B, the new side) show side by side, or with **Swipe** as one image split by a draggable divider; a button inside **Swipe** turns its divider (A left and B right, or A above and B below), **Diff** marks the changed pixels in green over B, **Focus** greys and darkens B under the coloured marks and gives a magnifier, and **Party** cycles the marks' colours. A round button at the bottom right switches the theme (uniform, mochi, Neo Retro, Retro: mochi is `lib/report/report.css`, the others CSS files in `lib/report/themes/`; `CA_DIFF_REPORT_THEME` sets the one it opens with), its Auto / Light / Dark buttons the mode, and its Colours dropdown the palette (Blue, Pink, Purple, Yellow: `lib/report/palettes/`; `CA_DIFF_REPORT_PALETTE`). A snapshot only one side has shows alone, marked added or removed.
+- the report's path. It opens in the browser unless `--no-open`; `ca-diff open` reopens the latest. In it, Baseline (A, the old side) and Latest (B, the new side) show side by side, with **Swipe** as one image split by a draggable divider, or with **Onion** as A see-through over B (a slider sets how much); a button inside **Swipe** turns its divider (A left and B right, or A above and B below), **Diff** marks the changed pixels in green over B, **Focus** greys and darkens B under the coloured marks and gives a magnifier, and **Party** cycles the marks' colours. A round button at the bottom right switches the theme (uniform, mochi, Neo Retro, Retro: mochi is `lib/report/report.css`, the others CSS files in `lib/report/themes/`; `CA_DIFF_THEME` sets the one it opens with), its Auto / Light / Dark buttons the mode, and its Colours dropdown the palette (Blue, Pink, Purple, Yellow: `lib/report/palettes/`; `CA_DIFF_PALETTE`). Each card is an accordion (a toggle at the right) with **Approve** and **Reject** (kept in the browser); a bar under the controls filters the cards by name, sorts them and shows or hides them by status (To review, Approved, Rejected tags); keys: `j`/`k` next and previous, `a` approve, `x` reject, `o` open or close, `d` Diff, `f` Focus, `v` view, `/` filter. A snapshot only one side has shows alone, marked added or removed. Snapshots under `CA_DIFF_MIN_PIXELS` changed pixels (with `CA_DIFF_TOLERANCE` per channel) count as the same; the terminal says so.
 
 Before describing a change, look at its `diff.jpg` (only the changed pixels, in green on white), and at `a.jpg` / `b.jpg` when you need to tell what moved. A difference of scattered pixels is usually antialiasing; a whole area in green is a real change or another state (loading, animation).
 
@@ -54,12 +54,13 @@ Under `CA_DIFF_OUT` (`ca-diff config` shows it):
     <Story_name>/a.jpg             before
     <Story_name>/b.jpg             after
     <Story_name>/diff.jpg          only the changed pixels, in green on white
+    <Story_name>/with_diff.jpg     after, greyed and lightened, the changed pixels in red: for MRs
     <Story_name>/b.jpg (or a.jpg)  alone, for a snapshot only in the new (or old) run
   <run>-build.log, <run>-e2e.log   build and E2E output of each version
   <folder>/.ca-diff-created        when a run or comparison was made
 ```
 
-Story names are the feature and snapshot names with anything other than letters and digits as `_`. For an MR, the `a.jpg`, `b.jpg` and `diff.jpg` of each changed snapshot are the images to attach: give their full paths.
+Story names are the feature and snapshot names with anything other than letters and digits as `_`. For an MR, the image to attach for each changed snapshot is its `with_diff.jpg` (the new version, greyed, with the changes in red); add `a.jpg` and `b.jpg` when the reader needs the before and after in full colour. Give their full paths.
 
 ## Do not
 
